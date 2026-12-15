@@ -32,7 +32,7 @@ jobs:
       - run: python -m twine check dist/*
       - run: mkdir release-assets
       - run: cyclonedx-py environment --output-format JSON --output-reproducible --output-file release-assets/privacy-aware-sbom.cdx.json
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: "dist/*"
       - uses: actions/upload-artifact@v4
