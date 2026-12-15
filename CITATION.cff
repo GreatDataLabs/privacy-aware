@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use PrivacyAware in research, cite the software and the specific release."
+title: "PrivacyAware"
+type: software
+version: 0.1.0-alpha.1
+date-released: 2026-12-14
+license: Apache-2.0
+repository-code: "https://github.com/GreatDataLabs/privacy-aware"
+url: "https://github.com/GreatDataLabs/privacy-aware"
+authors:
+  - name: "Great Data Labs contributors"

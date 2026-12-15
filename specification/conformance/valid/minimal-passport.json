@@ -1,0 +1,98 @@
+{
+  "spec_version": "0.1",
+  "id": "urn:privacy-aware:conformance:minimal",
+  "created_at": "2026-12-01T00:00:00Z",
+  "asset": {
+    "id": "urn:dataset:artificial-empty",
+    "name": "artificial-empty",
+    "version": "1.0.0",
+    "asset_type": "synthetic_dataset",
+    "artifact_format": "csv",
+    "created_at": "2026-12-01T00:00:00Z",
+    "record_count": 0,
+    "assessment_scope": "entire_artifact",
+    "immutable_snapshot_id": null,
+    "platform_identifier": null,
+    "owner_references": [],
+    "steward_references": [],
+    "upstream_asset_references": [],
+    "downstream_asset_references": [],
+    "fingerprints": [
+      {
+        "kind": "artifact_bytes",
+        "algorithm": "sha256",
+        "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "scope": "artificial-empty.csv",
+        "size_bytes": 0,
+        "canonicalization": null
+      }
+    ],
+    "artifacts": []
+  },
+  "context": {
+    "purpose": "protocol conformance testing",
+    "destination": "local test suite",
+    "consumer_id": null,
+    "consumer_class": "developer",
+    "distribution_model": "local",
+    "sharing_context": null,
+    "jurisdictions": [],
+    "data_categories": [],
+    "sensitivity_classification": "artificial",
+    "retention_requirements": [],
+    "policy_references": []
+  },
+  "generation": {
+    "generator": {
+      "name": "conformance-fixture",
+      "version": "1.0.0",
+      "uri": null
+    },
+    "method": "schema_only",
+    "methodology": "No records were generated; this fixture tests document structure only.",
+    "source_data_classification": "public",
+    "private_data_use": {
+      "preprocessing": false,
+      "model_selection": false,
+      "training": false,
+      "validation": false,
+      "generation": false,
+      "postprocessing": false
+    },
+    "model_identifier": null,
+    "training_methodology": null,
+    "configuration_digest": null,
+    "preprocessing": [],
+    "postprocessing": [],
+    "upstream_dataset_references": [],
+    "pipeline_identifier": null,
+    "environment_identifier": null
+  },
+  "governance": {
+    "issuer": {
+      "id": "conformance-suite",
+      "name": "PrivacyAware conformance suite",
+      "role": "fixture issuer",
+      "uri": null
+    },
+    "intended_uses": ["protocol conformance testing"],
+    "restricted_uses": ["privacy or compliance claims"],
+    "data_classification": "artificial",
+    "retention_policy_references": [],
+    "applicable_policy_references": [],
+    "expires_at": null,
+    "revocation": {
+      "status": "active",
+      "checked_at": null,
+      "effective_at": null,
+      "reason": null,
+      "references": []
+    },
+    "human_review_required": false,
+    "independent_assessment_references": []
+  },
+  "evidence": [],
+  "claims": [],
+  "attestations": [],
+  "extensions": {}
+}

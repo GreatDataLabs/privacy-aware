@@ -1,0 +1,11 @@
+customer_id,age_band,region,segment
+CUST-0001,18-24,north,basic
+CUST-0002,25-34,south,premium
+CUST-0003,35-44,east,basic
+CUST-0004,45-54,west,standard
+CUST-0005,55-64,north,premium
+CUST-0006,25-34,east,standard
+CUST-0007,35-44,south,premium
+CUST-0008,45-54,north,basic
+CUST-0009,18-24,west,standard
+CUST-0010,65+,east,basic

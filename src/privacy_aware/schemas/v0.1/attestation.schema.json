@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://greatdatalabs.github.io/privacy-aware/schema/v0.1/attestation.json",
+  "title": "Open Privacy Evidence DSSE attestation 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "issuer_id", "key_id", "algorithm", "public_key_pem", "issued_at", "expires_at",
+    "purpose", "issuer_role", "claim_types", "scope", "envelope"
+  ],
+  "properties": {
+    "issuer_id": {"type": "string", "minLength": 1},
+    "key_id": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "algorithm": {"const": "ed25519"},
+    "public_key_pem": {"type": "string", "minLength": 1},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": ["string", "null"], "format": "date-time"},
+    "purpose": {"type": "string", "minLength": 1},
+    "issuer_role": {"type": "string", "minLength": 1},
+    "claim_types": {"type": "array", "items": {"type": "string"}},
+    "scope": {"type": "string", "minLength": 1},
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["payloadType", "payload", "signatures"],
+      "properties": {
+        "payloadType": {"const": "application/vnd.in-toto+json"},
+        "payload": {"type": "string", "minLength": 1},
+        "signatures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["keyid", "sig"],
+            "properties": {
+              "keyid": {"type": "string", "minLength": 1},
+              "sig": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}

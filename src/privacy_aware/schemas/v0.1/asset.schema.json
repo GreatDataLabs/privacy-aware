@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://greatdatalabs.github.io/privacy-aware/schema/v0.1/asset.json",
+  "title": "Open Privacy Evidence asset identity 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "name", "version", "asset_type", "artifact_format", "created_at",
+    "record_count", "assessment_scope", "immutable_snapshot_id", "platform_identifier",
+    "owner_references", "steward_references", "upstream_asset_references",
+    "downstream_asset_references", "fingerprints", "artifacts"
+  ],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1},
+    "version": {"type": "string", "minLength": 1},
+    "asset_type": {
+      "enum": [
+        "structured_dataset", "sensitive_production_dataset", "deidentified_dataset",
+        "anonymized_dataset", "pseudonymized_dataset", "masked_dataset",
+        "synthetic_dataset", "data_product", "lakehouse_table", "research_dataset",
+        "ai_training_dataset", "ai_evaluation_dataset", "rag_knowledge_source", "other"
+      ]
+    },
+    "artifact_format": {"type": "string", "minLength": 1},
+    "created_at": {"type": "string", "format": "date-time"},
+    "record_count": {"type": ["integer", "null"], "minimum": 0},
+    "assessment_scope": {"type": "string", "minLength": 1},
+    "immutable_snapshot_id": {"type": ["string", "null"]},
+    "platform_identifier": {"type": ["string", "null"]},
+    "owner_references": {"type": "array", "items": {"type": "string"}},
+    "steward_references": {"type": "array", "items": {"type": "string"}},
+    "upstream_asset_references": {"type": "array", "items": {"type": "string"}},
+    "downstream_asset_references": {"type": "array", "items": {"type": "string"}},
+    "fingerprints": {"type": "array", "items": {"$ref": "#/$defs/fingerprint"}},
+    "artifacts": {"type": "array", "items": {"$ref": "#/$defs/artifact"}}
+  },
+  "anyOf": [
+    {"properties": {"fingerprints": {"minItems": 1}}},
+    {"required": ["immutable_snapshot_id"], "properties": {"immutable_snapshot_id": {"type": "string", "minLength": 1}}}
+  ],
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "algorithm", "digest", "scope", "size_bytes", "canonicalization"],
+      "properties": {
+        "kind": {"enum": ["artifact_bytes", "directory_manifest", "schema"]},
+        "algorithm": {"const": "sha256"},
+        "digest": {"$ref": "#/$defs/sha256"},
+        "scope": {"type": "string", "minLength": 1},
+        "size_bytes": {"type": ["integer", "null"], "minimum": 0},
+        "canonicalization": {"type": ["string", "null"]}
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "size_bytes", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$"},
+        "size_bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+policy_version: "0.1"
+policy_id: internal-model-evaluation
+
+context:
+  purpose: model evaluation
+  destination: internal sandbox
+
+asset:
+  require_fingerprint: true
+  allowed_asset_types:
+    - synthetic_dataset
+  allowed_generation_methods:
+    - schema_only
+    - differentially_private
+
+integrity:
+  require_valid_signature: true
+  require_verified_asset: true
+  require_trusted_issuer: false
+
+evidence:
+  max_age_days: 365
+  require_explicit_threat_model: true
+  reject_inconclusive: true
+  reject_conflicting: true
+  required_categories:
+    - disclosure_risk_assessment
+  required_types:
+    - anonymeter.singling_out
+
+governance:
+  reject_revoked_evidence: true
+
+decision:
+  on_missing_evidence: deny
+  on_unknown_applicability: deny
+
+# Thresholds in any policy are consumer choices. This tutorial policy is not a
+# recommended privacy threshold or a compliance profile.

@@ -1,0 +1,136 @@
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "privacy-aware"
+version = "0.1.0a1"
+description = "Open privacy assurance infrastructure for enterprise data and AI."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Great Data Labs" }]
+keywords = [
+  "privacy-assurance",
+  "synthetic-data",
+  "privacy-engineering",
+  "data-governance",
+  "attestation",
+  "differential-privacy",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security :: Cryptography",
+  "Typing :: Typed",
+]
+dependencies = [
+  "cryptography>=43,<47",
+  "jsonschema[format]>=4.23,<5",
+  "pydantic>=2.9,<3",
+  "PyYAML>=6.0.2,<7",
+  "rfc8785>=0.1.4,<1",
+  "typer>=0.16,<1",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=15"]
+anonymeter = ["anonymeter>=1.0,<2"]
+dev = [
+  "build>=1.2",
+  "hypothesis>=6.100",
+  "mypy>=1.12",
+  "pyarrow>=15",
+  "pytest>=8.3",
+  "pytest-cov>=6",
+  "ruff>=0.9",
+  "twine>=6",
+  "types-jsonschema>=4.23",
+  "types-PyYAML>=6.0",
+]
+docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]
+
+[project.scripts]
+privacy-aware = "privacy_aware.cli.app:app"
+
+[project.entry-points."privacy_aware.evidence_adapters"]
+generic = "privacy_aware.adapters.generic:GenericEvidenceAdapter"
+anonymeter = "privacy_aware.adapters.anonymeter:AnonymeterAdapter"
+presidio = "privacy_aware.adapters.presidio:PresidioAdapter"
+
+[project.urls]
+Homepage = "https://github.com/GreatDataLabs/privacy-aware"
+Repository = "https://github.com/GreatDataLabs/privacy-aware"
+Issues = "https://github.com/GreatDataLabs/privacy-aware/issues"
+Documentation = "https://github.com/GreatDataLabs/privacy-aware/tree/main/docs"
+Specification = "https://github.com/GreatDataLabs/privacy-aware/tree/main/specification"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/privacy_aware"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/.github",
+  "/CHANGELOG.md",
+  "/CITATION.cff",
+  "/CODE_OF_CONDUCT.md",
+  "/CONTRIBUTING.md",
+  "/GOVERNANCE.md",
+  "/LICENSE",
+  "/MAINTAINERS.md",
+  "/NOTICE",
+  "/README.md",
+  "/ROADMAP.md",
+  "/SECURITY.md",
+  "/docs",
+  "/examples",
+  "/pyproject.toml",
+  "/specification",
+  "/src",
+  "/tests",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "N", "S", "UP"]
+ignore = ["E501", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+"src/privacy_aware/cli/app.py" = ["B008"]
+"src/privacy_aware/formats.py" = ["S506"]
+"src/privacy_aware/models.py" = ["S105"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+plugins = ["pydantic.mypy"]
+packages = ["privacy_aware"]
+
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --strict-config"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["privacy_aware"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 85

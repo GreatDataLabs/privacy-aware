@@ -1,0 +1,63 @@
+name: release-candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_to_pypi:
+        description: Publish through the protected PyPI environment after validation
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install --upgrade pip build twine pip-audit cyclonedx-bom
+      - run: python -m pip install -e .
+      - run: python -m pip_audit
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - run: mkdir release-assets
+      - run: cyclonedx-py environment --output-format JSON --output-reproducible --output-file release-assets/privacy-aware-sbom.cdx.json
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: privacy-aware-distributions
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: privacy-aware-sbom
+          path: release-assets/
+          if-no-files-found: error
+
+  publish:
+    if: ${{ inputs.publish_to_pypi }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: privacy-aware-distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

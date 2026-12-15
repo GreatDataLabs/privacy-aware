@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://greatdatalabs.github.io/privacy-aware/schema/v0.1/policy.json",
+  "title": "PrivacyAware contextual release policy 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["policy_version"],
+  "properties": {
+    "policy_version": {"const": "0.1"},
+    "policy_id": {"type": "string", "minLength": 1},
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purpose": {"type": "string", "minLength": 1},
+        "destination": {"type": "string", "minLength": 1},
+        "consumer_id": {"type": "string", "minLength": 1},
+        "consumer_class": {"type": "string", "minLength": 1}
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_fingerprint": {"type": "boolean"},
+        "allowed_asset_types": {"type": "array", "items": {"type": "string"}},
+        "allowed_generation_methods": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_fingerprint": {"type": "boolean"},
+        "allowed_generation_methods": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_valid_signature": {"type": "boolean"},
+        "require_trusted_issuer": {"type": "boolean"},
+        "require_authorized_issuer": {"type": "boolean"},
+        "require_verified_asset": {"type": "boolean"},
+        "require_artifact_match": {"type": "boolean"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_age_days": {"type": "integer", "minimum": 0},
+        "require_explicit_threat_model": {"type": "boolean"},
+        "reject_inconclusive": {"type": "boolean"},
+        "reject_conflicting": {"type": "boolean"},
+        "required_types": {"type": "array", "items": {"type": "string"}},
+        "required_categories": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "differential_privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": {"type": "boolean"},
+        "max_epsilon": {"type": "number", "minimum": 0},
+        "max_delta": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
+        "allowed_privacy_units": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reject_revoked_evidence": {"type": "boolean"},
+        "require_independent_review": {"type": "boolean"},
+        "require_human_review": {"type": "boolean"}
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_human_review": {"type": "boolean"},
+        "exception_ids": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "on_missing_evidence": {"enum": ["deny", "indeterminate"]},
+        "on_unknown_applicability": {"enum": ["deny", "indeterminate"]}
+      }
+    }
+  }
+}

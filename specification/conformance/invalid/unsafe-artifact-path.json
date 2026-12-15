@@ -1,0 +1,41 @@
+{
+  "spec_version": "0.1",
+  "id": "urn:privacy-aware:conformance:unsafe-path",
+  "created_at": "2026-12-01T00:00:00Z",
+  "asset": {
+    "id": "urn:dataset:unsafe",
+    "name": "unsafe",
+    "version": "1",
+    "asset_type": "structured_dataset",
+    "artifact_format": "csv",
+    "created_at": "2026-12-01T00:00:00Z",
+    "record_count": 0,
+    "assessment_scope": "entire_artifact",
+    "immutable_snapshot_id": null,
+    "platform_identifier": null,
+    "owner_references": [],
+    "steward_references": [],
+    "upstream_asset_references": [],
+    "downstream_asset_references": [],
+    "fingerprints": [{
+      "kind": "artifact_bytes",
+      "algorithm": "sha256",
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": "unsafe.csv",
+      "size_bytes": 0,
+      "canonicalization": null
+    }],
+    "artifacts": [{
+      "path": "../escape.csv",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }]
+  },
+  "context": {},
+  "generation": null,
+  "governance": {},
+  "evidence": [],
+  "claims": [],
+  "attestations": [],
+  "extensions": {}
+}

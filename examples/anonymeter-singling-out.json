@@ -1,0 +1,29 @@
+{
+  "evaluation_type": "singling_out",
+  "anonymeter_version": "1.1.0",
+  "metric_version": "1",
+  "observed_at": "2026-12-14T12:00:00Z",
+  "scope": "artificial-customers.csv; all columns; artificial tutorial fixture",
+  "threat_model": "An attacker observes the released synthetic table and attempts univariate and multivariate singling-out queries against records under the evaluator's documented main/control/baseline design.",
+  "adversary_assumptions": [
+    "The attacker has the released synthetic dataset.",
+    "The attacker uses only the attack family and auxiliary knowledge declared in this fixture."
+  ],
+  "n_attacks": 100,
+  "risk": {
+    "value": 0.08,
+    "confidence_interval": [0.03, 0.13]
+  },
+  "confidence_level": 0.95,
+  "configuration": {
+    "mode": "multivariate",
+    "n_cols": 3
+  },
+  "main_attack": {"success_rate": 0.12},
+  "control_attack": {"success_rate": 0.05},
+  "baseline_attack": {"success_rate": 0.02},
+  "native_result": {"fixture": true},
+  "limitations": [
+    "The numbers are artificial tutorial values and are not benchmark results or a real assessment of a released dataset."
+  ]
+}

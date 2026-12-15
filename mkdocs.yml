@@ -1,0 +1,43 @@
+site_name: PrivacyAware
+site_description: Open privacy assurance infrastructure for enterprise data and AI
+repo_url: https://github.com/GreatDataLabs/privacy-aware
+theme:
+  name: material
+nav:
+  - Home: index.md
+  - Architecture: architecture/README.md
+  - API: api/overview.md
+  - Terminology: terminology.md
+  - FAQ: faq.md
+  - Troubleshooting: troubleshooting.md
+  - Threat model: security/threat-model.md
+  - Specification: specification.md
+  - Conformance: specification/conformance.md
+  - Integrations:
+      - Adapter development: integrations/README.md
+      - Anonymeter: integrations/anonymeter.md
+      - Microsoft Presidio: integrations/presidio.md
+      - Great-Generator: integrations/great-generator.md
+  - Enterprise release gates: enterprise/release-gates.md
+  - Tutorials:
+      - Trust stores: tutorials/trust-stores.md
+      - Policies: tutorials/policies.md
+  - Maintainers:
+      - Releasing: maintainers/releasing.md
+  - Reports:
+      - Phase 1–2 milestone: reports/milestone-0.1.md
+  - Research:
+      - Problem validation: research/problem-validation.md
+      - Competitive landscape: research/competitive-landscape.md
+      - Prior art: research/prior-art-analysis.md
+      - Enterprise use cases: research/enterprise-use-cases.md
+      - NIST alignment: research/nist-alignment.md
+      - Standards: research/standards-mapping.md
+      - Gaps: research/research-gaps.md
+      - Adoption strategy: research/adoption-strategy.md
+      - References: research/references.md
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
