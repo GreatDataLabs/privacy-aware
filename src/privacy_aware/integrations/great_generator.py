@@ -119,19 +119,84 @@ class GreatGeneratorResult:
     passport: PrivacyPassport
 
 
-def _great_generator() -> tuple[Any, Any, Any, str]:
+def _great_generator() -> tuple[Any, Any, Any | None, Any | None, str]:
     try:
-        from great_generator import (
-            __version__,
-            export_dataset,
-            generate_from_schema,
-            generate_relational,
-        )
+        import great_generator
     except ImportError as exc:  # pragma: no cover - covered in an isolated packaging check
         raise ImportError(
             'Great-Generator integration requires `pip install "privacy-aware[great-generator]"`.'
         ) from exc
-    return generate_from_schema, generate_relational, export_dataset, str(__version__)
+    export_dataset = getattr(great_generator, "export_dataset", None)
+    export_data = getattr(great_generator, "export_data", None)
+    if export_dataset is None and export_data is None:
+        raise ImportError(
+            "Installed Great-Generator exposes neither export_dataset nor export_data."
+        )
+    return (
+        great_generator.generate_from_schema,
+        great_generator.generate_relational,
+        export_dataset,
+        export_data,
+        str(great_generator.__version__),
+    )
+
+
+def _prepare_table_export(path: Path, *, output_dir: Path, overwrite: bool) -> None:
+    if not path.exists():
+        return
+    resolved = path.resolve()
+    try:
+        resolved.relative_to(output_dir.resolve())
+    except ValueError as exc:  # pragma: no cover - dataset_name validation prevents this
+        raise ValidationError(f"Refusing to overwrite output outside {output_dir}: {path}") from exc
+    if not overwrite:
+        raise ValidationError(f"Generated dataset already exists: {path}")
+    if path.is_dir():
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+
+
+def _export_generated_data(
+    data: Any,
+    *,
+    config: GreatGeneratorPrivacyConfig,
+    export_dataset: Any | None,
+    export_data: Any | None,
+    table_name: str | None,
+) -> Path:
+    """Export through either the repository or published 0.1.8 API surface."""
+
+    output_dir = Path(config.output_dir)
+    output_path = output_dir / config.dataset_name
+    if export_dataset is not None:
+        locations = export_dataset(
+            data,
+            output_path,
+            format=config.output_format,
+            overwrite=config.overwrite,
+        )
+        return Path(locations[0]) if table_name is not None else output_path
+
+    if export_data is None:  # pragma: no cover - guarded by _great_generator
+        raise ImportError("Great-Generator export API is unavailable")
+    _prepare_table_export(output_path, output_dir=output_dir, overwrite=config.overwrite)
+    tables = data if isinstance(data, Mapping) else {table_name or "sample": data}
+    table_format = "json" if config.output_format == "jsonl" else config.output_format
+    export_data(
+        tables,
+        output_path=output_path,
+        output_format=table_format,
+        engine="pandas",
+        mode="overwrite",
+    )
+    if table_name is None:
+        return output_path
+    suffix = "json" if config.output_format == "jsonl" else config.output_format
+    exported = output_path / table_name / f"{table_name}.{suffix}"
+    if not exported.is_file():
+        raise ValidationError(f"Great-Generator did not create expected output: {exported}")
+    return exported
 
 
 def _jsonable(value: Any) -> Any:
@@ -340,8 +405,8 @@ def generate_from_schema_with_passport(
 ) -> GreatGeneratorResult:
     """Generate one real Great-Generator dataset and an opt-in PrivacyPassport."""
 
-    generate_from_schema, _, export_dataset, generator_version = _great_generator()
-    output_dir = _prepare_output(privacy_config)
+    generate_from_schema, _, export_dataset, export_data, generator_version = _great_generator()
+    _prepare_output(privacy_config)
     data = generate_from_schema(
         schema,
         rows=rows,
@@ -351,13 +416,13 @@ def generate_from_schema_with_passport(
     )
     if isinstance(data, tuple):
         raise ValidationError("return_report=True is not supported by this producer integration")
-    locations = export_dataset(
+    dataset_path = _export_generated_data(
         data,
-        output_dir / privacy_config.dataset_name,
-        format=privacy_config.output_format,
-        overwrite=privacy_config.overwrite,
+        config=privacy_config,
+        export_dataset=export_dataset,
+        export_data=export_data,
+        table_name=table_name,
     )
-    dataset_path = Path(locations[0])
     return _finalize(
         data=data,
         dataset_path=dataset_path,
@@ -386,8 +451,8 @@ def generate_relational_with_passport(
 ) -> GreatGeneratorResult:
     """Generate related tables through Great-Generator and passport the directory."""
 
-    _, generate_relational, export_dataset, generator_version = _great_generator()
-    output_dir = _prepare_output(privacy_config)
+    _, generate_relational, export_dataset, export_data, generator_version = _great_generator()
+    _prepare_output(privacy_config)
     data = generate_relational(
         tables,
         rows=rows,
@@ -395,12 +460,12 @@ def generate_relational_with_passport(
         seed=seed,
         **generation_options,
     )
-    dataset_path = output_dir / privacy_config.dataset_name
-    export_dataset(
+    dataset_path = _export_generated_data(
         data,
-        dataset_path,
-        format=privacy_config.output_format,
-        overwrite=privacy_config.overwrite,
+        config=privacy_config,
+        export_dataset=export_dataset,
+        export_data=export_data,
+        table_name=None,
     )
     return _finalize(
         data=data,

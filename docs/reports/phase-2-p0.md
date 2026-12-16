@@ -91,9 +91,11 @@ Architecture decisions 0008 and 0009 record the separation and release-binding c
 
 ### Great-Generator producer and consumer
 
-The actual Great-Generator 0.1.8 public APIs were inspected at upstream commit
-`1d4ef6f381751cd927117da56ac9a85f50fa3e25` and exercised without changing their return types:
-`generate_from_schema`, `generate_relational`, `export_dataset`, and
+The Great-Generator 0.1.8 APIs were inspected at upstream commit
+`1d4ef6f381751cd927117da56ac9a85f50fa3e25` and exercised without changing their return types. A
+post-push CI run identified release drift under the same version: the published PyPI wheel exposes
+`export_data`, while the inspected repository commit also exposes `export_dataset`. The integration
+now supports both export surfaces alongside `generate_from_schema`, `generate_relational`, and
 `great_generator.io.build_generation_manifest`.
 
 The opt-in companion integration generates schema-driven and relational artificial data plus:
@@ -157,9 +159,9 @@ artifact-size, or large-workload performance benchmark was executed in P0.
 
 After all review fixes:
 
-- `pytest --cov=privacy_aware --cov-branch`: **118 passed**, **86.90%** total branch-aware coverage;
+- `pytest --cov=privacy_aware --cov-branch`: **118 passed**, **86.47%** total branch-aware coverage;
 - trust-relevant module coverage: verification 91%, policy 90%, models 92%, signing 77%, bundles
-  82%, fingerprints 84%, and Great-Generator integration 81%;
+  82%, fingerprints 84%, and Great-Generator integration 77%;
 - Ruff lint: passed;
 - Ruff format check: passed (107 files);
 - strict Mypy: passed (24 source files);
@@ -175,17 +177,17 @@ After all review fixes:
 
 The requested 95% trust-critical branch-coverage target is not yet met, especially in signing and
 bundle error branches. Raising meaningful trust-critical coverage remains P2 work and is not hidden
-by the 86.90% aggregate.
+by the 86.47% aggregate.
 
 ## Live, local, mocked, and unavailable boundaries
 
 | Boundary | Status |
 |---|---|
 | PrivacyAware SDK/CLI | Live local execution |
-| Great-Generator 0.1.8 schema/relational generation | Actual installed package boundary, live local execution |
+| Great-Generator 0.1.8 schema/relational generation | Published PyPI wheel and inspected repository API surfaces, live execution |
 | Ed25519 signing and consumer trust store | Live local execution with ephemeral test credentials |
 | Producer-to-consumer release flow | Live local execution in separate producer/consumer steps |
-| GitHub Actions definition | Implemented; constituent commands locally executed; hosted run pending push |
+| GitHub Actions definition | Implemented and hosted execution used to identify import-path and published-package API drift |
 | Great-Generator native upstream hooks | Patch prepared and applicability checked; not applied upstream |
 | Anonymeter/Presidio adapters | Existing documented export fixtures; external engines were not rerun in P0 |
 | Databricks | Not implemented or tested |
@@ -286,7 +288,7 @@ does not claim original scientific results.
 
 | Review/backlog concern | Final P0 status |
 |---|---|
-| Reproduce 101-test/86% engineering baseline | Reproduced; final suite is 118 tests at 86.90% branch-aware coverage |
+| Reproduce 101-test/86% engineering baseline | Reproduced; final suite is 118 tests at 86.47% branch-aware coverage |
 | Clarify changed-asset/signature behavior | Investigated; setup ambiguity documented and authenticity/binding defect corrected |
 | Demonstrate actual adoption value | Actual Great-Generator companion, separate consumer, demo, and CI gate implemented |
 | Test adversarial behavior | Generated 20-threat/one-control suite passes all documented expectations |

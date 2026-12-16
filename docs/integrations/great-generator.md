@@ -3,8 +3,10 @@
 Status: implemented and exercised against the real package boundary.
 
 PrivacyAware provides opt-in companion functions for Great-Generator's public
-`generate_from_schema`, `generate_relational`, `export_dataset`, and generation-manifest APIs. The
-integration does not alter existing Great-Generator signatures or return types.
+`generate_from_schema`, `generate_relational`, and generation-manifest APIs. Great-Generator 0.1.8
+has two observed export surfaces under the same version: the published PyPI wheel exposes
+`export_data`, while the inspected repository commit also exposes `export_dataset`. The bridge
+supports both without altering existing Great-Generator signatures or return types.
 
 ```python
 from privacy_aware.integrations.great_generator import (
@@ -51,6 +53,9 @@ Signing is disabled unless the caller supplies `SigningConfig`. The integration 
 persistent key, reads ambient signing credentials, or embeds secrets. Runnable schema, relational,
 unsigned, signed, insufficient-evidence, modified-data, empirical-evidence, and unauthorized-purpose
 scenarios are covered in `tests/integration/test_great_generator.py`.
+
+CI installs the published PyPI wheel and therefore exercises the `export_data` path. The repository
+API path remains supported for source checkouts that expose `export_dataset`.
 
 Great-Generator commit `1d4ef6f381751cd927117da56ac9a85f50fa3e25` did not contain native producer
 hooks. The checked patch in `integrations/great-generator` exposes the companion functions upstream;

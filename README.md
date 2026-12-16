@@ -145,7 +145,7 @@ python -m benchmarks.assurance_scenarios.runner \
 
 | Integration | Executed boundary | What it establishes |
 |---|---|---|
-| Great-Generator 0.1.8 | Actual `generate_from_schema`, `generate_relational`, `export_dataset`, and manifest APIs | Artificial-data artifact, schema and configuration binding, producer-declared provenance, optional empirical evidence and signing |
+| Great-Generator 0.1.8 | Actual `generate_from_schema`, `generate_relational`, published `export_data`/repository `export_dataset`, and manifest APIs | Artificial-data artifact, schema and configuration binding, producer-declared provenance, optional empirical evidence and signing |
 | Anonymeter export | Documented JSON export | Conditional empirical disclosure-risk evidence with threat model and uncertainty |
 | Microsoft Presidio summary | Aggregate export only | Entity counts and scan scope; detected source text is rejected |
 | Generic Open Privacy Evidence JSON | Versioned evidence schema | Typed evidence and source artifact digest |

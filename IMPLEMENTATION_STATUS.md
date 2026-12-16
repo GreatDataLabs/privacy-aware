@@ -20,6 +20,8 @@ Evidence Specification 0.1 is a proposed draft, not a recognized standard.
   usage, producer assumptions/limitations, optional empirical evidence, and explicit signing.
 - Implemented consumer-side verification and context-bound policy evaluation across the real
   installed Great-Generator package boundary.
+- Supports both Great-Generator 0.1.8 export surfaces observed in practice: PyPI's `export_data` and
+  the inspected repository's additive `export_dataset` API.
 - Executed 20 controlled adversarial scenarios plus one valid control. All 21 matched documented
   expectations in the checked result artifact; those fixture results are not a general guarantee.
 - Added a working GitHub Actions production-to-nonproduction privacy gate with separate failure-mode,
