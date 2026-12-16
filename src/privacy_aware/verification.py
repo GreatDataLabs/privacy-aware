@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -11,6 +12,7 @@ from pydantic import ValidationError as PydanticValidationError
 from .errors import FingerprintError, ValidationError
 from .fingerprints import hash_file, inspect_dataset
 from .formats import load_json_or_yaml
+from .jsonutil import canonicalize
 from .models import (
     CheckResult,
     CheckStatus,
@@ -44,11 +46,25 @@ def _invalid_passport_result(detail: str) -> VerificationResult:
             status=CheckStatus.INVALID,
             summary="Passport is invalid",
             details=[detail],
+            reason_codes=["PASSPORT_INVALID"],
         ),
-        asset_integrity=_unchecked("Asset was not checked because the passport is invalid"),
-        evidence_integrity=_unchecked("Evidence was not checked because the passport is invalid"),
+        asset_integrity=CheckResult(
+            status=CheckStatus.NOT_CHECKED,
+            summary="Asset was not checked because the passport is invalid",
+            reason_codes=["ASSET_NOT_CHECKED"],
+        ),
+        evidence_integrity=CheckResult(
+            status=CheckStatus.NOT_CHECKED,
+            summary="Evidence was not checked because the passport is invalid",
+            reason_codes=["EVIDENCE_NOT_CHECKED"],
+        ),
         signature_validity=_unchecked(
             "Signatures were not checked because the passport is invalid"
+        ),
+        attestation_binding=CheckResult(
+            status=CheckStatus.NOT_CHECKED,
+            summary="Attestation binding was not checked because the passport is invalid",
+            reason_codes=["ATTESTATION_BINDING_NOT_CHECKED"],
         ),
         issuer_trust=_unchecked("Issuer trust was not checked because the passport is invalid"),
         evidence_completeness=_unchecked(
@@ -63,10 +79,16 @@ def _invalid_passport_result(detail: str) -> VerificationResult:
 def _asset_check(document: PassportDocument, asset: str | Path | None) -> CheckResult:
     if asset is None:
         if document.asset.immutable_snapshot_id:
-            return _unchecked(
-                "No local asset was supplied; the immutable platform snapshot was not queried"
+            return CheckResult(
+                status=CheckStatus.NOT_CHECKED,
+                summary="No local asset was supplied; the immutable platform snapshot was not queried",
+                reason_codes=["ASSET_NOT_SUPPLIED"],
             )
-        return _unchecked("No local asset artifact was supplied")
+        return CheckResult(
+            status=CheckStatus.NOT_CHECKED,
+            summary="No local asset artifact was supplied",
+            reason_codes=["ASSET_NOT_SUPPLIED"],
+        )
     try:
         actual = inspect_dataset(asset)
     except FingerprintError as exc:
@@ -74,6 +96,7 @@ def _asset_check(document: PassportDocument, asset: str | Path | None) -> CheckR
             status=CheckStatus.INVALID,
             summary="Asset could not be fingerprinted",
             details=[str(exc)],
+            reason_codes=["ASSET_FINGERPRINT_ERROR"],
         )
     expected_exact = {
         item.digest
@@ -101,6 +124,7 @@ def _asset_check(document: PassportDocument, asset: str | Path | None) -> CheckR
             status=CheckStatus.VALID,
             summary="Asset artifact fingerprint matches",
             details=details,
+            reason_codes=["ASSET_DIGEST_MATCH"],
         )
     return CheckResult(
         status=CheckStatus.INVALID,
@@ -109,6 +133,7 @@ def _asset_check(document: PassportDocument, asset: str | Path | None) -> CheckR
             f"Expected one of {sorted(expected_exact)}",
             f"Observed {sorted(actual_exact)}",
         ],
+        reason_codes=["ASSET_DIGEST_MISMATCH"],
     )
 
 
@@ -162,17 +187,20 @@ def _evidence_integrity_check(document: PassportDocument, base: Path | None) -> 
             status=CheckStatus.INVALID,
             summary="One or more evidence artifacts changed",
             details=invalid,
+            reason_codes=["EVIDENCE_DIGEST_MISMATCH"],
         )
     if unavailable:
         return CheckResult(
             status=CheckStatus.INDETERMINATE,
             summary="Some evidence artifact bindings could not be checked",
             details=matched + unavailable,
+            reason_codes=["EVIDENCE_BINDING_UNAVAILABLE"],
         )
     return CheckResult(
         status=CheckStatus.VALID,
         summary="All bound evidence artifacts match",
         details=[f"Matched evidence {item}" for item in matched],
+        reason_codes=["EVIDENCE_DIGEST_MATCH"],
     )
 
 
@@ -350,7 +378,12 @@ def _revocation_check(
     )
 
 
-def _applicability_check(document: PassportDocument, now: datetime) -> CheckResult:
+def _applicability_check(
+    document: PassportDocument,
+    now: datetime,
+    asset_integrity: CheckResult,
+    attestation_binding: CheckResult,
+) -> CheckResult:
     if not document.evidence:
         return CheckResult(
             status=CheckStatus.MISSING,
@@ -358,6 +391,16 @@ def _applicability_check(document: PassportDocument, now: datetime) -> CheckResu
         )
     invalid: list[str] = []
     indeterminate: list[str] = []
+    reason_codes: list[str] = []
+    if asset_integrity.status == CheckStatus.INVALID:
+        invalid.append("supplied asset does not match the passport's exact artifact binding")
+        reason_codes.append("SIGNED_ASSERTION_ASSET_MISMATCH")
+    elif asset_integrity.status != CheckStatus.VALID:
+        indeterminate.append("the supplied asset was not independently matched to the passport")
+        reason_codes.append("ASSET_APPLICABILITY_UNKNOWN")
+    if attestation_binding.status == CheckStatus.INVALID:
+        invalid.append("a cryptographically authentic attestation is not bound to current content")
+        reason_codes.append("ATTESTATION_NOT_APPLICABLE")
     for item in document.evidence:
         if item.status in {
             EvidenceStatus.EVIDENCE_EXPIRED,
@@ -404,16 +447,19 @@ def _applicability_check(document: PassportDocument, now: datetime) -> CheckResu
             status=CheckStatus.INVALID,
             summary="Evidence or claims are not applicable to this asset release context",
             details=invalid,
+            reason_codes=reason_codes or ["ASSESSMENT_NOT_APPLICABLE"],
         )
     if indeterminate:
         return CheckResult(
             status=CheckStatus.INDETERMINATE,
             summary="Applicability cannot be established for all evidence",
             details=indeterminate,
+            reason_codes=reason_codes or ["ASSESSMENT_APPLICABILITY_UNKNOWN"],
         )
     return CheckResult(
         status=CheckStatus.VALID,
         summary="Evidence and claim applicability conditions match the declared context",
+        reason_codes=["ASSESSMENT_APPLICABLE"],
     )
 
 
@@ -512,22 +558,52 @@ def verify(
     valid_bindings = [
         item for item in attestation_results if item.signature_valid and item.binding_valid
     ]
+    valid_signatures = [item for item in attestation_results if item.signature_valid]
     if not document.attestations:
         signature_check = CheckResult(
             status=CheckStatus.MISSING,
             summary="Passport has no attestations",
+            reason_codes=["SIGNATURE_MISSING"],
         )
-    elif valid_bindings:
+    elif valid_signatures:
         signature_check = CheckResult(
             status=CheckStatus.VALID,
-            summary="At least one asset-bound signature is valid",
-            details=[detail for result in valid_bindings for detail in result.details],
+            summary="At least one cryptographic signature is authentic",
+            details=[detail for result in valid_signatures for detail in result.details],
+            reason_codes=["SIGNATURE_VALID"],
         )
     else:
         signature_check = CheckResult(
             status=CheckStatus.INVALID,
-            summary="No attestation has a valid signature and passport binding",
+            summary="No attestation has a valid cryptographic signature",
             details=[detail for result in attestation_results for detail in result.details],
+            reason_codes=["SIGNATURE_INVALID"],
+        )
+    if not document.attestations:
+        binding_check = CheckResult(
+            status=CheckStatus.MISSING,
+            summary="Passport has no attestation binding",
+            reason_codes=["ATTESTATION_BINDING_MISSING"],
+        )
+    elif valid_bindings:
+        binding_check = CheckResult(
+            status=CheckStatus.VALID,
+            summary="At least one authentic attestation is bound to current passport content",
+            details=[detail for result in valid_bindings for detail in result.details],
+            reason_codes=["ATTESTATION_BINDING_VALID"],
+        )
+    elif valid_signatures:
+        binding_check = CheckResult(
+            status=CheckStatus.INVALID,
+            summary="Authentic signature does not bind the current passport content",
+            details=[detail for result in valid_signatures for detail in result.details],
+            reason_codes=["ATTESTATION_BINDING_INVALID"],
+        )
+    else:
+        binding_check = CheckResult(
+            status=CheckStatus.NOT_CHECKED,
+            summary="Attestation binding cannot be checked without an authentic signature",
+            reason_codes=["ATTESTATION_BINDING_NOT_CHECKED"],
         )
     if store is None:
         trust_check = _unchecked("No trust store was supplied; issuer trust is not established")
@@ -537,6 +613,7 @@ def verify(
         trust_check = CheckResult(
             status=CheckStatus.VALID,
             summary="At least one valid signer is trusted",
+            reason_codes=["ISSUER_TRUSTED"],
         )
 
     elif valid_bindings:
@@ -544,17 +621,33 @@ def verify(
             status=CheckStatus.INVALID,
             summary="Valid signatures were found, but none are trusted",
             details=[detail for result in valid_bindings for detail in result.details],
+            reason_codes=["ISSUER_UNTRUSTED"],
         )
     else:
         trust_check = CheckResult(
             status=CheckStatus.INVALID,
             summary="Issuer trust cannot be established without a valid bound signature",
+            reason_codes=["ISSUER_TRUST_UNESTABLISHED"],
         )
     identity_check = _issuer_identity_check(document, valid_bindings)
     authorization_check = _authorization_check(document, store, attestation_results)
+    asset_check = _asset_check(document, local_asset)
+    evidence_check = _evidence_integrity_check(
+        document, source_path.parent if source_path is not None else None
+    )
+    evidence_manifest_digest = f"sha256:{hashlib.sha256(canonicalize([item.model_dump(mode='json') for item in document.evidence])).hexdigest()}"
+    passport_digest = (
+        f"sha256:{hashlib.sha256(canonicalize(document.model_dump(mode='json'))).hexdigest()}"
+    )
+    trust_store_digest = (
+        f"sha256:{hashlib.sha256(canonicalize(store.model_dump(mode='json'))).hexdigest()}"
+        if store is not None
+        else None
+    )
 
     return VerificationResult(
         passport_id=document.id,
+        passport_digest=passport_digest,
         asset_id=document.asset.id,
         asset_version=document.asset.version,
         context=document.context,
@@ -564,12 +657,12 @@ def verify(
         spec_validity=CheckResult(
             status=CheckStatus.VALID,
             summary="Passport conforms to the Open Privacy Evidence Specification 0.1",
+            reason_codes=["PASSPORT_VALID"],
         ),
-        asset_integrity=_asset_check(document, local_asset),
-        evidence_integrity=_evidence_integrity_check(
-            document, source_path.parent if source_path is not None else None
-        ),
+        asset_integrity=asset_check,
+        evidence_integrity=evidence_check,
         signature_validity=signature_check,
+        attestation_binding=binding_check,
         issuer_trust=trust_check,
         evidence_completeness=_completeness_check(document),
         evidence_freshness=_freshness_check(
@@ -578,8 +671,12 @@ def verify(
         issuer_identity=identity_check,
         issuer_authorization=authorization_check,
         revocation_status=_revocation_check(document, store, current, attestation_results),
-        assessment_applicability=_applicability_check(document, current),
+        assessment_applicability=_applicability_check(
+            document, current, asset_check, binding_check
+        ),
         claim_consistency=_claim_consistency_check(document),
         scientific_review_status=_scientific_review_check(document),
+        evidence_manifest_digest=evidence_manifest_digest,
+        trust_store_digest=trust_store_digest,
         verified_at=current,
     )

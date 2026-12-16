@@ -1,85 +1,73 @@
-# Enterprise release gates
+# Enterprise privacy release gate
 
-A gate answers one narrow question: whether a named asset version may be released for a declared
-purpose, destination, and consumer under one policy at one time. It does not certify the asset for
-all uses.
+The implemented reference workflow controls one artificial production-to-nonproduction release. A
+producer creates data/evidence/passport/signature; a separate consumer verifies those artifacts and
+applies its own policy; CI performs the actual enforcement.
 
-## Producer workflow
+The executable workflow is `.github/workflows/privacy-release-gate.yml`. It requires no enterprise
+credentials and has three jobs:
 
-```bash
-privacy-aware asset register \
-  --file examples/artificial-customers.csv \
-  --name customer-analytics \
-  --version 2026-12-15 \
-  --type synthetic_dataset \
-  --output asset.json
+1. `failure-modes` executes success, asset-tampering, evidence-expiry, new-purpose, and
+   missing-evidence cases;
+2. `privacy-gate` produces artificial Great-Generator data and a consumer decision; and
+3. `protected-release` runs only after both jobs pass and rechecks current inputs immediately before
+   copying the artifact.
 
-privacy-aware passport create \
-  --asset asset.json \
-  --purpose "model evaluation" \
-  --destination "internal sandbox" \
-  --consumer-class data-scientist \
-  --issuer-id example-producer \
-  --output passport.json
+## Bound decision
 
-privacy-aware evidence import \
-  --passport passport.json \
-  --report examples/anonymeter-singling-out.json \
-  --adapter anonymeter
-```
+Every evaluated decision records and hashes:
 
-Sign only after the evidence and claims are final. Adding or changing signed content invalidates the
-old binding.
+- the exact canonical passport content;
+- asset ID, version, and exact artifact/directory digest;
+- purpose, destination, consumer ID/class;
+- policy ID, schema version, and canonical policy digest;
+- canonical evidence-manifest digest;
+- consumer trust-store digest, when supplied;
+- evaluation timestamp and explicit expiration; and
+- a canonical request digest plus full decision binding digest.
 
-## Consumer policy
-
-The example policy requires the same context, an exact fingerprint, disclosure-risk evidence, an
-explicit empirical threat model, and no conflicting evidence. A production policy may also require
-a valid signature, trusted and authorized issuer, current revocation source, or human review.
+Changing the passport, asset, evidence, context, policy, or trust configuration changes the request
+digest. A supplied verification result must also bind the exact current passport; verification from
+another or subsequently modified passport is rejected.
+`privacy-aware gate enforce` rejects non-PASS, expired, or incompletely bound decisions. When current
+inputs are supplied, it re-verifies and requires the current request digest to match the stored one,
+closing the demonstrated time-of-check/time-of-use gap.
 
 ```bash
-privacy-aware policy validate examples/research-release-policy.yaml
-privacy-aware gate evaluate \
-  --passport passport.json \
-  --policy examples/research-release-policy.yaml \
-  --purpose "model evaluation" \
-  --destination "internal sandbox" \
-  --asset examples/artificial-customers.csv \
-  --json
+privacy-aware gate enforce gate-artifacts/decision.json \
+  --passport gate-artifacts/artificial-customers.privacy-passport.json \
+  --policy examples/ci_gate/nonproduction-release.yaml \
+  --asset gate-artifacts/artificial-customers.csv \
+  --trust-store gate-artifacts/consumer-trust-store.json \
+  --purpose software_testing \
+  --destination nonproduction \
+  --consumer-class engineering
 ```
 
-The decision contains the normalized request and its SHA-256 digest. Archive the passport, policy,
-trust store, verification result, decision, and evaluation time if the organization needs historical
-reproduction.
+The example policy requires valid asset and evidence digests, signature authenticity, current
+attestation binding, trusted and authorized issuer, complete/current/applicable evidence, current
+revocation data, a matching release context, and provenance evidence. `FAIL`, `INDETERMINATE`, and
+`ERROR` all prevent the protected job.
 
-## Enforcement integration
-
-The CLI exits zero only for `PASS`. A CI or workflow stage can therefore block promotion:
+## Reproduce locally
 
 ```bash
-privacy-aware gate evaluate ... --json > privacy-decision.json
+python -m pip install -e ".[great-generator]"
+python examples/ci_gate/produce.py --output gate-artifacts
+python examples/ci_gate/consume.py \
+  --metadata gate-artifacts/producer-metadata.json \
+  --policy examples/ci_gate/nonproduction-release.yaml \
+  --output gate-artifacts
+privacy-aware gate enforce gate-artifacts/decision.json --json
 ```
 
-Shell redirection is illustrative; use the host CI system's normal artifact and secret handling.
-PrivacyAware makes the decision but does not itself grant catalog access, publish a table, or deploy
-an AI pipeline.
+The producer creates an ephemeral test key under the output directory. The GitHub Actions artifact
+upload excludes it. Production adopters must use their own secret manager, immutable dataset
+locations, protected policies/trust stores, short decision validity, and platform-native deployment
+controls.
 
-## Negative scenarios
-
-| Scenario | Expected result |
-|---|---|
-| Artifact bytes change | Asset integrity `INVALID`; gate fails when integrity is required |
-| Evaluation approval reused for training | Request context rule `FAIL` |
-| Required evidence absent | `INDETERMINATE` or `FAIL` according to policy behavior |
-| Evidence marked conflicting/revoked/expired | Verification and configured policy fail |
-| Correct signature from an unauthorized producer role | Trust may be `VALID`; authorization is `INVALID` |
-| Revocation source is stale | Revocation is `INDETERMINATE`; fail-closed policy must deny |
-| Evidence is withheld | Verifier reports unknown applicability; it never assumes the missing fields are safe |
-
-## Operational cautions
-
-- Protect policies and trust stores as security-sensitive configuration.
-- Keep signing keys outside the passport and build logs.
-- Do not put raw records, detected text, credentials, or sensitive catalog tags into evidence.
-- Re-evaluate after transformation unless a claim-specific preservation rule has been justified.
-- Route `INDETERMINATE` to human review; never silently coerce it to `PASS`.
+PrivacyAware emits an assurance decision; it does not grant catalog access, publish a table, or
+replace CI/CD authorization. The binding digest is an audit/comparison checksum rather than a signed
+authorization token. Treat decision files as untrusted unless the enforcement point protects them or
+performs the full current-input recheck shown above. The protected step is the enforcement
+demonstration.

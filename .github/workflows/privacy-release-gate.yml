@@ -1,0 +1,74 @@
+name: privacy-release-gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  failure-modes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -e ".[dev,great-generator]"
+      - run: pytest tests/integration/test_release_gate.py -q
+
+  privacy-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -e ".[great-generator]"
+      - name: Produce artificial release artifacts
+        run: python examples/ci_gate/produce.py --output gate-artifacts
+      - name: Independently verify and decide
+        run: >-
+          python examples/ci_gate/consume.py
+          --metadata gate-artifacts/producer-metadata.json
+          --policy examples/ci_gate/nonproduction-release.yaml
+          --output gate-artifacts
+      - name: Enforce fail-closed decision
+        run: privacy-aware gate enforce gate-artifacts/decision.json --json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: privacy-gate-artifacts
+          path: |
+            gate-artifacts/*.csv
+            gate-artifacts/*.json
+          if-no-files-found: error
+
+  protected-release:
+    needs: [failure-modes, privacy-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          name: privacy-gate-artifacts
+          path: gate-artifacts
+      - name: Recheck decision immediately before release
+        run: >-
+          privacy-aware gate enforce gate-artifacts/decision.json
+          --passport gate-artifacts/artificial-customers.privacy-passport.json
+          --policy examples/ci_gate/nonproduction-release.yaml
+          --asset gate-artifacts/artificial-customers.csv
+          --trust-store gate-artifacts/consumer-trust-store.json
+          --purpose software_testing
+          --destination nonproduction
+          --consumer-class engineering
+          --json
+      - name: Protected nonproduction release
+        run: cp gate-artifacts/artificial-customers.csv released-artificial-customers.csv

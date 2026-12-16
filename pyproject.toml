@@ -45,9 +45,11 @@ dependencies = [
 [project.optional-dependencies]
 parquet = ["pyarrow>=15"]
 anonymeter = ["anonymeter>=1.0,<2"]
+great-generator = ["great-generator==0.1.8"]
 dev = [
   "build>=1.2",
   "hypothesis>=6.100",
+  "great-generator==0.1.8",
   "mypy>=1.12",
   "pyarrow>=15",
   "pytest>=8.3",
@@ -80,11 +82,14 @@ packages = ["src/privacy_aware"]
 [tool.hatch.build.targets.sdist]
 include = [
   "/.github",
+  "/benchmarks",
   "/CHANGELOG.md",
   "/CITATION.cff",
   "/CODE_OF_CONDUCT.md",
   "/CONTRIBUTING.md",
   "/GOVERNANCE.md",
+  "/IMPLEMENTATION_STATUS.md",
+  "/ISSUES.md",
   "/LICENSE",
   "/MAINTAINERS.md",
   "/NOTICE",
@@ -93,6 +98,7 @@ include = [
   "/SECURITY.md",
   "/docs",
   "/examples",
+  "/integrations",
   "/pyproject.toml",
   "/specification",
   "/src",
@@ -120,7 +126,7 @@ plugins = ["pydantic.mypy"]
 packages = ["privacy_aware"]
 
 [[tool.mypy.overrides]]
-module = ["pyarrow", "pyarrow.*"]
+module = ["great_generator", "great_generator.*", "pyarrow", "pyarrow.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -27,10 +27,17 @@ The roadmap separates shipped code from hypotheses. Each phase must remain indep
 ## Phase 3 — First enterprise adoption release
 
 - [ ] Databricks Unity Catalog/Delta immutable snapshot adapter.
-- [ ] Validated Great-Generator provenance integration.
-- [ ] CI/CD release-gate tutorial and notebooks.
+- [x] Validated Great-Generator 0.1.8 companion integration and upstream handoff patch.
+- [x] CI/CD release-gate workflow and reproducible artificial-data demonstration.
+- [x] Controlled adversarial assurance suite with generated machine-readable results.
 - [ ] Reproducible latency, memory, bundle-size, and decision-accuracy benchmark suite.
 - [ ] Clean-environment installation matrix, SBOM, RC, and independent review.
+
+## Phase 3.1 — Enterprise interoperability
+
+- [ ] Genuine Databricks execution with immutable Delta/Unity Catalog identity.
+- [ ] OPA/Rego normalized assurance-context and decision contract.
+- [ ] One additional native evidence adapter selected from demonstrated adopter demand.
 
 ## Phase 4 — Privacy evidence lineage
 

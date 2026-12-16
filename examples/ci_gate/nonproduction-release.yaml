@@ -1,0 +1,35 @@
+policy_version: "0.1"
+policy_id: production-to-nonproduction-v1
+
+context:
+  purpose: software_testing
+  destination: nonproduction
+  consumer_class: engineering
+
+asset:
+  allowed_asset_types: [synthetic_dataset]
+  allowed_generation_methods: [schema_only]
+
+integrity:
+  require_valid_signature: true
+  require_attestation_binding: true
+  require_trusted_issuer: true
+  require_authorized_issuer: true
+  require_verified_asset: true
+  require_current_evidence: true
+  require_verified_evidence: true
+  require_complete_evidence: true
+  require_applicable_evidence: true
+  require_current_revocation: true
+
+evidence:
+  required_categories: [synthetic_data_provenance]
+  reject_conflicting: true
+
+governance:
+  reject_revoked_evidence: true
+
+decision:
+  on_missing_evidence: deny
+  on_unknown_applicability: deny
+  valid_for_seconds: 3600

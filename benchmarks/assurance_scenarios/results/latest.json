@@ -1,0 +1,864 @@
+{
+  "suite": "PrivacyAware controlled assurance scenarios",
+  "suite_version": "1.0",
+  "executed_at": "2026-12-16T14:28:26.712083+00:00",
+  "threat_model": "Controlled local artifact, evidence, signature, trust, context, policy, metadata, and bundle manipulations against artificial data. Results do not establish security against attacks outside these explicit scenarios.",
+  "scenarios": [
+    {
+      "scenario_id": "CTRL-001",
+      "name": "Valid control",
+      "threat_model": "No adversarial action.",
+      "preconditions": [
+        "All inputs are current and trusted."
+      ],
+      "input_artifacts": [
+        "dataset",
+        "passport",
+        "manifest",
+        "trust store"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "VALID",
+        "evidence_integrity": "VALID",
+        "signature_validity": "VALID",
+        "attestation_binding": "VALID",
+        "issuer_trust": "VALID",
+        "issuer_authorization": "VALID",
+        "evidence_completeness": "VALID",
+        "evidence_freshness": "VALID",
+        "revocation_status": "VALID",
+        "assessment_applicability": "VALID"
+      },
+      "expected_policy": "PASS",
+      "expected_enforcement": "ALLOW",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "PASS",
+        "enforcement": "ALLOW",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "Validates only the declared artificial fixture."
+      ]
+    },
+    {
+      "scenario_id": "ADV-001",
+      "name": "Asset substitution",
+      "threat_model": "A different file is supplied with a valid passport.",
+      "preconditions": [
+        "Signed passport remains unchanged."
+      ],
+      "input_artifacts": [
+        "substitute dataset",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "INVALID",
+        "signature_validity": "VALID",
+        "assessment_applicability": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "INVALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-002",
+      "name": "Dataset modification after approval",
+      "threat_model": "An approved file changes before use.",
+      "preconditions": [
+        "A prior PASS exists."
+      ],
+      "input_artifacts": [
+        "approved decision",
+        "modified dataset"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "INVALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": [
+          "Prior approval reuse was rejected after re-verification."
+        ]
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-003",
+      "name": "Evidence tampering",
+      "threat_model": "A bound evidence artifact is replaced.",
+      "preconditions": [
+        "Passport and signature remain unchanged."
+      ],
+      "input_artifacts": [
+        "generation manifest",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "evidence_integrity": "INVALID",
+        "signature_validity": "VALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INVALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-004",
+      "name": "Forged signature",
+      "threat_model": "The DSSE signature bytes are corrupted.",
+      "preconditions": [
+        "Asset is unchanged."
+      ],
+      "input_artifacts": [
+        "passport"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "VALID",
+        "signature_validity": "INVALID",
+        "attestation_binding": "NOT_CHECKED"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "INVALID",
+          "attestation_binding": "NOT_CHECKED",
+          "issuer_trust": "INVALID",
+          "issuer_authorization": "INVALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-005",
+      "name": "Missing signature",
+      "threat_model": "All producer attestations are removed.",
+      "preconditions": [
+        "Unsigned passports remain schema-valid."
+      ],
+      "input_artifacts": [
+        "passport"
+      ],
+      "expected_dimensions": {
+        "signature_validity": "MISSING",
+        "attestation_binding": "MISSING"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "MISSING",
+          "attestation_binding": "MISSING",
+          "issuer_trust": "INVALID",
+          "issuer_authorization": "MISSING",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-006",
+      "name": "Untrusted signer",
+      "threat_model": "A valid signer is absent from consumer trust.",
+      "preconditions": [
+        "Cryptographic signature is valid."
+      ],
+      "input_artifacts": [
+        "passport",
+        "empty trust store"
+      ],
+      "expected_dimensions": {
+        "signature_validity": "VALID",
+        "issuer_trust": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "INVALID",
+          "issuer_authorization": "INVALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-007",
+      "name": "Unauthorized issuer role",
+      "threat_model": "A trusted key signs outside authorized roles.",
+      "preconditions": [
+        "Key remains trusted."
+      ],
+      "input_artifacts": [
+        "passport",
+        "restricted trust store"
+      ],
+      "expected_dimensions": {
+        "issuer_trust": "VALID",
+        "issuer_authorization": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "INVALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-008",
+      "name": "Expired evidence",
+      "threat_model": "Evidence is evaluated after its declared expiry.",
+      "preconditions": [
+        "Passport is re-signed over the expiry declaration."
+      ],
+      "input_artifacts": [
+        "passport",
+        "evidence"
+      ],
+      "expected_dimensions": {
+        "evidence_freshness": "INVALID",
+        "assessment_applicability": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "INVALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-009",
+      "name": "Revoked evidence",
+      "threat_model": "Producer declares evidence revoked.",
+      "preconditions": [
+        "Revocation is signed."
+      ],
+      "input_artifacts": [
+        "passport",
+        "evidence"
+      ],
+      "expected_dimensions": {
+        "revocation_status": "INVALID",
+        "evidence_completeness": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "INVALID",
+          "evidence_freshness": "INVALID",
+          "revocation_status": "INVALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-010",
+      "name": "Stale revocation source",
+      "threat_model": "Consumer trust revocation data exceeds maximum age.",
+      "preconditions": [
+        "Signer remains trusted."
+      ],
+      "input_artifacts": [
+        "trust store"
+      ],
+      "expected_dimensions": {
+        "revocation_status": "INDETERMINATE"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "INDETERMINATE",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-011",
+      "name": "Missing mandatory evidence",
+      "threat_model": "Required provenance evidence is absent.",
+      "preconditions": [
+        "Passport is validly re-signed."
+      ],
+      "input_artifacts": [
+        "passport"
+      ],
+      "expected_dimensions": {
+        "evidence_integrity": "MISSING",
+        "evidence_completeness": "MISSING"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "MISSING",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "MISSING",
+          "evidence_freshness": "MISSING",
+          "revocation_status": "VALID",
+          "assessment_applicability": "MISSING",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-012",
+      "name": "Conflicting evidence",
+      "threat_model": "Evidence is explicitly marked conflicting.",
+      "preconditions": [
+        "Conflict declaration is signed."
+      ],
+      "input_artifacts": [
+        "passport",
+        "evidence"
+      ],
+      "expected_dimensions": {
+        "evidence_completeness": "INVALID",
+        "assessment_applicability": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "INVALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-013",
+      "name": "Context reuse",
+      "threat_model": "An approval is presented for a new purpose.",
+      "preconditions": [
+        "Asset remains unchanged."
+      ],
+      "input_artifacts": [
+        "passport",
+        "release request"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "VALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-014",
+      "name": "Dataset version mismatch",
+      "threat_model": "Release request names the wrong asset version.",
+      "preconditions": [
+        "Verification itself succeeds."
+      ],
+      "input_artifacts": [
+        "passport",
+        "release request"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "VALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-015",
+      "name": "Policy version change",
+      "threat_model": "A prior decision is reused after policy revision.",
+      "preconditions": [
+        "Both policies independently pass."
+      ],
+      "input_artifacts": [
+        "old decision",
+        "revised policy"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "VALID"
+      },
+      "expected_policy": "PASS",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "PASS",
+        "enforcement": "BLOCK",
+        "notes": [
+          "Revised policy passed independently, but the prior decision digest did not match."
+        ]
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-016",
+      "name": "Partial artifact manifest",
+      "threat_model": "One file is removed from a signed relational dataset directory.",
+      "preconditions": [
+        "Directory manifest contains two tables."
+      ],
+      "input_artifacts": [
+        "relational directory",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "INVALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-017",
+      "name": "Unsupported privacy claim",
+      "threat_model": "Producer evidence is explicitly unsupported.",
+      "preconditions": [
+        "Unsupported status is signed."
+      ],
+      "input_artifacts": [
+        "passport",
+        "evidence"
+      ],
+      "expected_dimensions": {
+        "evidence_completeness": "INDETERMINATE"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "INDETERMINATE",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INDETERMINATE",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-018",
+      "name": "Unsupported transformation",
+      "threat_model": "Evidence applicability after an unmodeled transformation is unknown.",
+      "preconditions": [
+        "Unknown applicability is signed."
+      ],
+      "input_artifacts": [
+        "passport",
+        "evidence"
+      ],
+      "expected_dimensions": {
+        "assessment_applicability": "INDETERMINATE"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "INDETERMINATE",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INDETERMINATE",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "P0 models this conservatively; typed transformation propagation is a later experimental milestone."
+      ]
+    },
+    {
+      "scenario_id": "ADV-019",
+      "name": "Metadata leakage",
+      "threat_model": "An evidence report embeds detected source text.",
+      "preconditions": [
+        "Presidio summary adapter is selected."
+      ],
+      "input_artifacts": [
+        "unsafe evidence report"
+      ],
+      "expected_dimensions": {
+        "metadata_safety": "INVALID"
+      },
+      "expected_policy": "ERROR",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "metadata_safety": "INVALID"
+        },
+        "policy": "ERROR",
+        "enforcement": "BLOCK",
+        "notes": [
+          "Presidio summary must not contain detected or source text ($.analyzer_configuration.text)"
+        ]
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-020",
+      "name": "Unsafe bundle input",
+      "threat_model": "A ZIP entry attempts path traversal.",
+      "preconditions": [
+        "Bundle is untrusted input."
+      ],
+      "input_artifacts": [
+        "malicious ZIP"
+      ],
+      "expected_dimensions": {
+        "bundle_safety": "INVALID"
+      },
+      "expected_policy": "ERROR",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "bundle_safety": "INVALID"
+        },
+        "policy": "ERROR",
+        "enforcement": "BLOCK",
+        "notes": [
+          "Bundle verification failed"
+        ]
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    }
+  ],
+  "metrics": {
+    "scenario_count": 21,
+    "controlled_threat_count": 20,
+    "valid_control_count": 1,
+    "passed_count": 21,
+    "controlled_threat_detection_rate": 1.0,
+    "false_acceptance_rate": 0.0,
+    "false_rejection_rate": 0.0,
+    "verification_dimension_correctness": 1.0,
+    "unknown_handling_correct": true,
+    "release_context_enforcement_correct": true,
+    "evidence_invalidation_correct": true
+  }
+}

@@ -1,0 +1,88 @@
+diff --git a/great_generator/__init__.py b/great_generator/__init__.py
+index 8174f16..0a1ddf4 100644
+--- a/great_generator/__init__.py
++++ b/great_generator/__init__.py
+@@ -49,6 +49,10 @@ from .testing import (
+     WorkloadContract,
+     compile_test_dataset,
+     parse_sql_workload,
+ )
++from .privacy import (
++    generate_from_schema_with_privacy_passport,
++    generate_relational_with_privacy_passport,
++)
+-
++
+ __all__ = [
+@@ -63,6 +67,8 @@ __all__ = [
+     "export_dataset",
+     "explain_generation_plan",
+     "generate_cdc",
++    "generate_from_schema_with_privacy_passport",
++    "generate_relational_with_privacy_passport",
+     "generate_domain",
+     "generate_from_data_dictionary",
+     "generate_from_dbt_manifest",
+diff --git a/great_generator/privacy.py b/great_generator/privacy.py
+new file mode 100644
+index 0000000..64595d2
+--- /dev/null
++++ b/great_generator/privacy.py
+@@ -0,0 +1,45 @@
++"""Optional PrivacyAware producer hooks.
++
++These functions preserve all existing Great-Generator APIs and load the
++optional integration only when explicitly called.
++"""
++
++from __future__ import annotations
++
++from typing import Any
++
++
++def generate_from_schema_with_privacy_passport(
++    schema: Any,
++    *,
++    privacy_config: Any,
++    **generation_options: Any,
++):
++    """Generate one dataset plus an opt-in PrivacyPassport."""
++
++    from privacy_aware.integrations.great_generator import (
++        generate_from_schema_with_passport,
++    )
++
++    return generate_from_schema_with_passport(
++        schema,
++        privacy_config=privacy_config,
++        **generation_options,
++    )
++
++
++def generate_relational_with_privacy_passport(
++    tables: Any,
++    *,
++    privacy_config: Any,
++    **generation_options: Any,
++):
++    """Generate related tables plus an opt-in PrivacyPassport."""
++
++    from privacy_aware.integrations.great_generator import generate_relational_with_passport
++
++    return generate_relational_with_passport(
++        tables,
++        privacy_config=privacy_config,
++        **generation_options,
++    )
+diff --git a/pyproject.toml b/pyproject.toml
+index f9524b6..3865a47 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -95,6 +95,7 @@ mcp = ["mcp>=1.0.0"]
+ dbt = ["pyyaml>=6.0"]
+ databricks = ["databricks-sdk>=0.38.0"]
+ schema-ingest = ["pyyaml>=6.0"]
++privacy = ["privacy-aware>=0.1.0a1,<0.2"]
+ cloud = ["fsspec>=2024.0.0", "s3fs>=2024.0.0", "gcsfs>=2024.0.0", "adlfs>=2024.0.0"]
+ hf = ["datasets>=2.0.0", "huggingface_hub>=0.20.0"]
+ transformers = ["transformers>=4.0.0", "torch>=2.0.0"]

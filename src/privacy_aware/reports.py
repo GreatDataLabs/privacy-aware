@@ -17,6 +17,7 @@ def _status_table(verification: VerificationResult | None) -> list[tuple[str, st
         ("Asset integrity", verification.asset_integrity),
         ("Evidence artifact", verification.evidence_integrity),
         ("Signature", verification.signature_validity),
+        ("Attestation binding", verification.attestation_binding),
         ("Issuer identity", verification.issuer_identity),
         ("Issuer trust", verification.issuer_trust),
         ("Issuer authorization", verification.issuer_authorization),

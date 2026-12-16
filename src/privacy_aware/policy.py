@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -66,6 +66,19 @@ def _document(value: str | Path | PrivacyPassport | PassportDocument) -> Passpor
     return PrivacyPassport.load(value).document
 
 
+def _digest(value: Any) -> str:
+    return f"sha256:{hashlib.sha256(canonicalize(value)).hexdigest()}"
+
+
+def _asset_digest(document: PassportDocument) -> str | None:
+    exact = sorted(
+        item.digest
+        for item in document.asset.fingerprints
+        if item.kind.value in {"artifact_bytes", "directory_manifest"}
+    )
+    return f"sha256:{exact[0]}" if exact else None
+
+
 def evaluate_policy(
     *,
     passport: str | Path | PrivacyPassport | PassportDocument,
@@ -89,6 +102,15 @@ def evaluate_policy(
     current = now or datetime.now(timezone.utc)
     rules: list[RuleResult] = []
     policy_id = str(configuration.get("policy_id", "unnamed-policy"))
+    policy_digest = _digest(configuration)
+    passport_digest = _digest(document.model_dump(mode="json"))
+    asset_digest = _asset_digest(document)
+    evidence_manifest_digest = (
+        verification.evidence_manifest_digest
+        if verification is not None and verification.evidence_manifest_digest is not None
+        else _digest([item.model_dump(mode="json") for item in document.evidence])
+    )
+    trust_store_digest = verification.trust_store_digest if verification is not None else None
     release_request = request or ReleaseRequest(
         asset_id=document.asset.id,
         asset_version=document.asset.version,
@@ -97,9 +119,26 @@ def evaluate_policy(
         consumer_id=document.context.consumer_id,
         consumer_class=document.context.consumer_class,
         policy_id=policy_id,
+        passport_digest=passport_digest,
+        asset_digest=asset_digest,
+        evidence_manifest_digest=evidence_manifest_digest,
+        policy_digest=policy_digest,
+        trust_store_digest=trust_store_digest,
     )
-    if release_request.policy_id is None:
-        release_request = release_request.model_copy(update={"policy_id": policy_id})
+    request_updates = {
+        key: value
+        for key, value in {
+            "policy_id": policy_id,
+            "passport_digest": passport_digest,
+            "asset_digest": asset_digest,
+            "evidence_manifest_digest": evidence_manifest_digest,
+            "policy_digest": policy_digest,
+            "trust_store_digest": trust_store_digest,
+        }.items()
+        if getattr(release_request, key) is None and value is not None
+    }
+    if request_updates:
+        release_request = release_request.model_copy(update=request_updates)
 
     asset_matches = (
         release_request.asset_id == document.asset.id
@@ -112,6 +151,41 @@ def evaluate_policy(
             "Release request is bound to this asset version"
             if asset_matches
             else "Release request refers to a different asset or version",
+        )
+    )
+    if verification is not None:
+        verification_matches = (
+            verification.passport_digest == passport_digest
+            and verification.passport_id == document.id
+            and verification.asset_id == document.asset.id
+            and verification.asset_version == document.asset.version
+            and verification.context == document.context
+            and verification.evidence_manifest_digest == evidence_manifest_digest
+        )
+        rules.append(
+            _rule(
+                "request.verification_binding",
+                PolicyStatus.PASS if verification_matches else PolicyStatus.FAIL,
+                "Verification result is bound to this exact passport"
+                if verification_matches
+                else "Verification result does not bind this exact passport",
+            )
+        )
+    binding_values_match = (
+        release_request.passport_digest == passport_digest
+        and release_request.asset_digest == asset_digest
+        and release_request.evidence_manifest_digest == evidence_manifest_digest
+        and release_request.policy_digest == policy_digest
+        and release_request.trust_store_digest == trust_store_digest
+        and release_request.policy_id == policy_id
+    )
+    rules.append(
+        _rule(
+            "request.assurance_binding",
+            PolicyStatus.PASS if binding_values_match else PolicyStatus.FAIL,
+            "Release request binds the asset, evidence, policy, and trust configuration"
+            if binding_values_match
+            else "Release request assurance bindings do not match current inputs",
         )
     )
     declared_context = {
@@ -198,6 +272,12 @@ def evaluate_policy(
                 "integrity.require_valid_signature", "signature_validity", verification
             )
         )
+    if integrity_rules.get("require_attestation_binding"):
+        rules.append(
+            _check_verification(
+                "integrity.require_attestation_binding", "attestation_binding", verification
+            )
+        )
     if integrity_rules.get("require_trusted_issuer"):
         rules.append(
             _check_verification("integrity.require_trusted_issuer", "issuer_trust", verification)
@@ -216,6 +296,20 @@ def evaluate_policy(
         rules.append(
             _check_verification("integrity.require_verified_asset", "asset_integrity", verification)
         )
+    if integrity_rules.get("require_current_evidence"):
+        rules.append(
+            _check_verification(
+                "integrity.require_current_evidence", "evidence_freshness", verification
+            )
+        )
+    for rule_name, check_name in (
+        ("require_verified_evidence", "evidence_integrity"),
+        ("require_complete_evidence", "evidence_completeness"),
+        ("require_applicable_evidence", "assessment_applicability"),
+        ("require_current_revocation", "revocation_status"),
+    ):
+        if integrity_rules.get(rule_name):
+            rules.append(_check_verification(f"integrity.{rule_name}", check_name, verification))
 
     evidence_rules = configuration.get("evidence") or {}
     if "max_age_days" in evidence_rules:
@@ -449,15 +543,40 @@ def evaluate_policy(
     reasons = [item.message for item in rules if item.status != PolicyStatus.PASS]
     if not reasons:
         reasons = ["All configured policy rules passed"]
+    validity_seconds = int((configuration.get("decision") or {}).get("valid_for_seconds", 300))
+    expires_at = current + timedelta(seconds=validity_seconds)
+    request_digest = _digest(release_request.model_dump(mode="json"))
+    binding_digest = _digest(
+        {
+            "request_digest": request_digest,
+            "passport_digest": passport_digest,
+            "policy_digest": policy_digest,
+            "asset_digest": asset_digest,
+            "evidence_manifest_digest": evidence_manifest_digest,
+            "trust_store_digest": trust_store_digest,
+            "evaluated_at": current.isoformat().replace("+00:00", "Z"),
+            "expires_at": expires_at.isoformat().replace("+00:00", "Z"),
+            "status": status.value,
+            "reasons": reasons,
+            "rules": [item.model_dump(mode="json") for item in rules],
+        }
+    )
     return PolicyDecision(
         status=status,
         policy_version=str(configuration["policy_version"]),
         policy_id=policy_id,
         request=release_request,
-        request_digest=f"sha256:{hashlib.sha256(canonicalize(release_request.model_dump(mode='json'))).hexdigest()}",
+        request_digest=request_digest,
+        binding_digest=binding_digest,
+        passport_digest=passport_digest,
+        policy_digest=policy_digest,
+        asset_digest=asset_digest,
+        evidence_manifest_digest=evidence_manifest_digest,
+        trust_store_digest=trust_store_digest,
         reasons=reasons,
         rules=rules,
         evaluated_at=current,
+        expires_at=expires_at,
     )
 
 

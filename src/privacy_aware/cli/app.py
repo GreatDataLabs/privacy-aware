@@ -14,8 +14,8 @@ from ..asset import PrivacyAsset
 from ..bundles import create_bundle, verify_bundle
 from ..errors import PrivacyAwareError
 from ..fingerprints import inspect_asset
-from ..jsonutil import dumps_pretty
-from ..models import AssetType, CheckStatus, PolicyStatus
+from ..jsonutil import dumps_pretty, load_json
+from ..models import AssetType, CheckStatus, PolicyDecision, PolicyStatus
 from ..passport import PrivacyPassport
 from ..policy import evaluate_policy, evaluate_release, load_policy
 from ..signing import generate_keypair, key_id_for, load_public_key_pem
@@ -418,6 +418,64 @@ def gate_evaluate_command(
     _emit(decision, json_output=json_output)
     if decision.status != PolicyStatus.PASS:
         raise typer.Exit(code=4)
+
+
+@gate_app.command("enforce")
+def gate_enforce_command(
+    decision: Path = typer.Argument(..., exists=True, readable=True),
+    passport: Path | None = typer.Option(None, "--passport", exists=True, readable=True),
+    policy: Path | None = typer.Option(None, "--policy", exists=True, readable=True),
+    asset: Path | None = typer.Option(None, "--asset", exists=True, readable=True),
+    trust_store: Path | None = typer.Option(None, "--trust-store", exists=True, readable=True),
+    purpose: str | None = typer.Option(None, "--purpose"),
+    destination: str | None = typer.Option(None, "--destination"),
+    consumer_id: str | None = typer.Option(None, "--consumer-id"),
+    consumer_class: str | None = typer.Option(None, "--consumer-class"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Fail closed unless a stored decision is bound, unexpired, and PASS."""
+
+    try:
+        value = load_json(decision)
+        parsed = PolicyDecision.model_validate(value)
+        parsed.require_pass()
+        recheck_values = [passport, policy, asset, purpose, destination]
+        if any(item is not None for item in recheck_values):
+            if (
+                passport is None
+                or policy is None
+                or asset is None
+                or purpose is None
+                or destination is None
+            ):
+                raise ValueError(
+                    "Recheck requires --passport, --policy, --asset, --purpose, and --destination"
+                )
+            current_verification = verify(passport=passport, asset=asset, trust_store=trust_store)
+            current = evaluate_release(
+                passport=passport,
+                policy=policy,
+                purpose=purpose,
+                destination=destination,
+                consumer_id=consumer_id,
+                consumer_class=consumer_class,
+                verification=current_verification,
+            )
+            current.require_pass()
+            if current.request_digest != parsed.request_digest:
+                raise ValueError(
+                    "Stored decision does not bind the current asset, evidence, policy, trust, or context"
+                )
+        _emit(
+            {
+                "status": "ENFORCED",
+                "binding_digest": parsed.binding_digest,
+                "expires_at": parsed.expires_at.isoformat() if parsed.expires_at else None,
+            },
+            json_output=json_output,
+        )
+    except (PrivacyAwareError, OSError, ValueError) as exc:
+        _fail(exc, code=4)
 
 
 @report_app.command("generate")

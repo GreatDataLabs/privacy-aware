@@ -442,10 +442,12 @@ class CheckResult(StrictModel):
     status: CheckStatus
     summary: str
     details: list[str] = Field(default_factory=list)
+    reason_codes: list[str] = Field(default_factory=list)
 
 
 class VerificationResult(StrictModel):
     passport_id: str | None = None
+    passport_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
     asset_id: str | None = None
     asset_version: str | None = None
     context: ProcessingContext | None = None
@@ -456,6 +458,13 @@ class VerificationResult(StrictModel):
     )
     evidence_integrity: CheckResult
     signature_validity: CheckResult
+    attestation_binding: CheckResult = Field(
+        default_factory=lambda: CheckResult(
+            status=CheckStatus.NOT_CHECKED,
+            summary="Attestation binding was not checked",
+            reason_codes=["ATTESTATION_BINDING_NOT_CHECKED"],
+        )
+    )
     issuer_trust: CheckResult
     evidence_completeness: CheckResult
     evidence_freshness: CheckResult
@@ -489,6 +498,8 @@ class VerificationResult(StrictModel):
             status=CheckStatus.NOT_CHECKED, summary="Scientific review status was not checked"
         )
     )
+    evidence_manifest_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    trust_store_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
     verified_at: datetime = Field(default_factory=utc_now)
 
     @property
@@ -549,6 +560,11 @@ class ReleaseRequest(StrictModel):
     consumer_id: str | None = Field(default=None, max_length=512)
     consumer_class: str | None = Field(default=None, max_length=256)
     policy_id: str | None = Field(default=None, max_length=512)
+    passport_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    asset_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    evidence_manifest_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    policy_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    trust_store_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
 
 
 class RuleResult(StrictModel):
@@ -564,15 +580,95 @@ class PolicyDecision(StrictModel):
     policy_id: str = "unnamed-policy"
     request: ReleaseRequest | None = None
     request_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    binding_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    passport_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    policy_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    asset_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    evidence_manifest_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    trust_store_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
     reasons: list[str]
     rules: list[RuleResult]
     evaluated_at: datetime = Field(default_factory=utc_now)
+    expires_at: datetime | None = None
 
-    def require_pass(self) -> None:
+    _utc_decision_timestamps = field_validator("evaluated_at", "expires_at")(normalize_utc)
+
+    def require_pass(self, *, now: datetime | None = None) -> None:
         if self.status != PolicyStatus.PASS:
             from .errors import PolicyError
 
             raise PolicyError(f"Release decision is {self.status.value}: {'; '.join(self.reasons)}")
+        required_bindings = {
+            "request": self.request,
+            "request_digest": self.request_digest,
+            "binding_digest": self.binding_digest,
+            "passport_digest": self.passport_digest,
+            "policy_digest": self.policy_digest,
+            "asset_digest": self.asset_digest,
+            "evidence_manifest_digest": self.evidence_manifest_digest,
+            "expires_at": self.expires_at,
+        }
+        missing = [name for name, value in required_bindings.items() if value is None]
+        if missing:
+            from .errors import PolicyError
+
+            raise PolicyError(
+                f"Release decision is missing required bindings: {', '.join(missing)}"
+            )
+        from hashlib import sha256
+
+        from .errors import PolicyError
+        from .jsonutil import canonicalize
+
+        if self.request is None or self.expires_at is None:
+            raise PolicyError("Release decision bindings are incomplete")
+        expected_request_digest = (
+            f"sha256:{sha256(canonicalize(self.request.model_dump(mode='json'))).hexdigest()}"
+        )
+        if self.request_digest != expected_request_digest:
+            raise PolicyError("Release decision request digest does not match its request")
+        request_bindings = {
+            "policy_id": (self.request.policy_id, self.policy_id),
+            "passport_digest": (self.request.passport_digest, self.passport_digest),
+            "policy_digest": (self.request.policy_digest, self.policy_digest),
+            "asset_digest": (self.request.asset_digest, self.asset_digest),
+            "evidence_manifest_digest": (
+                self.request.evidence_manifest_digest,
+                self.evidence_manifest_digest,
+            ),
+            "trust_store_digest": (
+                self.request.trust_store_digest,
+                self.trust_store_digest,
+            ),
+        }
+        inconsistent = [
+            name for name, (requested, decided) in request_bindings.items() if requested != decided
+        ]
+        if inconsistent:
+            raise PolicyError(
+                "Release decision fields do not match its request: " + ", ".join(inconsistent)
+            )
+        binding_value = {
+            "request_digest": self.request_digest,
+            "passport_digest": self.passport_digest,
+            "policy_digest": self.policy_digest,
+            "asset_digest": self.asset_digest,
+            "evidence_manifest_digest": self.evidence_manifest_digest,
+            "trust_store_digest": self.trust_store_digest,
+            "evaluated_at": self.evaluated_at.isoformat().replace("+00:00", "Z"),
+            "expires_at": self.expires_at.isoformat().replace("+00:00", "Z"),
+            "status": self.status.value,
+            "reasons": self.reasons,
+            "rules": [item.model_dump(mode="json") for item in self.rules],
+        }
+        expected_binding_digest = f"sha256:{sha256(canonicalize(binding_value)).hexdigest()}"
+        if self.binding_digest != expected_binding_digest:
+            raise PolicyError("Release decision binding digest does not match its contents")
+        current = now or utc_now()
+        if self.expires_at is not None and current > self.expires_at:
+            from .errors import PolicyError
+
+            raise PolicyError("Release decision has expired and must be reevaluated")
 
 
 class BundleVerificationResult(StrictModel):
