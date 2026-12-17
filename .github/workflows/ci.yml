@@ -98,7 +98,7 @@ jobs:
           python -m benchmarks.performance.runner
           --output ci-evidence/performance.json
           --rows 10000 --directory-files 100 --repetitions 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: commit-bound-assurance-evidence
           path: ci-evidence/
