@@ -3,9 +3,15 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from .asset import PrivacyAsset
+from .assurance import AssuranceContext, OpaDecision, build_assurance_context, evaluate_opa
 from .bundles import create_bundle, verify_bundle
 from .evidence import import_evidence
 from .fingerprints import inspect_asset, inspect_dataset
+from .logical_fingerprints import (
+    LogicalColumn,
+    LogicalFingerprintProfile,
+    fingerprint_logical_table,
+)
 from .models import (
     AssetIdentity,
     AssetType,
@@ -25,6 +31,7 @@ from .models import (
 )
 from .passport import PrivacyPassport
 from .policy import evaluate_policy, evaluate_release
+from .trust import EnrollmentMode, enroll_issuer
 from .verification import verify
 
 try:
@@ -35,12 +42,17 @@ except PackageNotFoundError:  # pragma: no cover - source tree without installat
 __all__ = [
     "AssetIdentity",
     "AssetType",
+    "AssuranceContext",
     "CheckStatus",
     "EvidenceCategory",
     "EvidenceKind",
     "EvidenceRecord",
     "EvidenceStatus",
     "GenerationMethod",
+    "LogicalColumn",
+    "LogicalFingerprintProfile",
+    "EnrollmentMode",
+    "OpaDecision",
     "PassportDocument",
     "PolicyDecision",
     "PolicyStatus",
@@ -52,8 +64,12 @@ __all__ = [
     "VerificationResult",
     "__version__",
     "create_bundle",
+    "build_assurance_context",
+    "enroll_issuer",
     "evaluate_policy",
+    "evaluate_opa",
     "evaluate_release",
+    "fingerprint_logical_table",
     "import_evidence",
     "inspect_asset",
     "inspect_dataset",

@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased — initial-release stabilization
+## Unreleased - initial-release stabilization
 
+- Add explicit and acknowledged-TOFU consumer trust enrollment with continuity and audit records.
+- Add a normalized assurance context, optional OPA executable contract, and example Rego policy.
+- Add an offline Databricks Delta snapshot descriptor and experimental CSV/Parquet logical digest.
+- Add a private-alpha pilot guide and remove em dashes from authored and generated reports.
 - Stage and rollback Great-Generator outputs so failed or concurrent overwrites preserve the prior
   release and unrelated files; single-table output is now treated as a directory asset.
 - Require current-input re-verification for decision enforcement unless protected authenticated

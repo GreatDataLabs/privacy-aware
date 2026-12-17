@@ -78,7 +78,7 @@ Great-Generator 0.1.8. Before changes:
    trust enrollment, rollback, locks, path safety, bundles, dependency audits, and TOCTOU. Public
    release remains blocked by coverage depth and lack of independent application-security review.
 3. **Privacy science and claims:** Reviewed adapter outputs, threat-model/uncertainty fields, NIST
-   mappings, non-certification language, and empirical limitations. Presidio is classification—not
+   mappings, non-certification language, and empirical limitations. Presidio performs classification, not
    anonymity evidence. Independent privacy-science review is missing; Anonymeter native dependencies
    are audit-blocked.
 4. **Enterprise adoption:** Reviewed existing-dataset and Great-Generator paths, producer/consumer

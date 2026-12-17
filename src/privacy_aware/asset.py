@@ -64,6 +64,45 @@ class PrivacyAsset:
         return cls(identity)
 
     @classmethod
+    def from_snapshot(
+        cls,
+        *,
+        name: str,
+        version: str,
+        immutable_snapshot_id: str,
+        platform_identifier: str,
+        artifact_format: str,
+        created_at: datetime,
+        asset_type: str | AssetType = AssetType.LAKEHOUSE_TABLE,
+        asset_id: str | None = None,
+        record_count: int | None = None,
+        assessment_scope: str = "entire_artifact",
+        owner_references: list[str] | None = None,
+        steward_references: list[str] | None = None,
+        upstream_asset_references: list[str] | None = None,
+        downstream_asset_references: list[str] | None = None,
+    ) -> PrivacyAsset:
+        """Register an externally immutable snapshot without asserting local byte integrity."""
+
+        identity = AssetIdentity(
+            id=asset_id or f"urn:uuid:{uuid.uuid4()}",
+            name=name,
+            version=version,
+            asset_type=AssetType(asset_type),
+            artifact_format=artifact_format,
+            created_at=created_at,
+            record_count=record_count,
+            assessment_scope=assessment_scope,
+            immutable_snapshot_id=immutable_snapshot_id,
+            platform_identifier=platform_identifier,
+            owner_references=owner_references or [],
+            steward_references=steward_references or [],
+            upstream_asset_references=upstream_asset_references or [],
+            downstream_asset_references=downstream_asset_references or [],
+        )
+        return cls(identity)
+
+    @classmethod
     def load(cls, path: str | Path) -> PrivacyAsset:
         target = Path(path)
         raw: Any = load_json(target)

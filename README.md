@@ -1,7 +1,7 @@
 # PrivacyAware
 
 <p align="center">
-  <img src="docs/assets/brand/privacy-aware-lockup.png" alt="PrivacyAware — from privacy claims to verifiable evidence" width="900">
+  <img src="docs/assets/brand/privacy-aware-lockup.png" alt="PrivacyAware - from privacy claims to verifiable evidence" width="900">
 </p>
 
 PrivacyAware turns privacy evidence into a release decision that another team can verify.
@@ -18,12 +18,12 @@ data catalog, legal-compliance engine, or proof that a dataset is safe for every
 
 PrivacyAware follows a four-stage, consumer-controlled release flow:
 
-1. **Producer — collect evidence:** fingerprint the exact asset and normalize privacy-safe evidence.
-2. **Exchange — bind and attest:** package claims, limitations, evidence, and asset identity in a
+1. **Producer - collect evidence:** fingerprint the exact asset and normalize privacy-safe evidence.
+2. **Exchange - bind and attest:** package claims, limitations, evidence, and asset identity in a
    portable PrivacyPassport with optional DSSE/in-toto signing.
-3. **Consumer — verify and evaluate:** independently validate integrity, signature, trust,
+3. **Consumer - verify and evaluate:** independently validate integrity, signature, trust,
    authorization, freshness, applicability, and the consumer's own context-bound policy.
-4. **Enforcement — release gate:** permit the protected step only for an applicable `PASS`; all
+4. **Enforcement - release gate:** permit the protected step only for an applicable `PASS`; all
    other outcomes fail closed and retain auditable reasons.
 
 [![PrivacyAware release architecture: collect evidence, bind and attest, independently verify and evaluate, then enforce a fail-closed release gate](docs/assets/architecture/privacy-aware-release-architecture-v0.1.png)](docs/architecture/README.md)
@@ -91,7 +91,7 @@ print(result.dataset_path, result.passport_path)
 
 Passport generation is opt-in. Signing requires an explicit `SigningConfig` and caller-managed
 Ed25519 private-key path; the integration never creates persistent credentials automatically.
-Schema-driven synthetic data is recorded as producer-declared provenance—it is not labeled
+Schema-driven synthetic data is recorded as producer-declared provenance; it is not labeled
 anonymous, independently evaluated, or differentially private.
 
 The consumer operates separately:
@@ -231,11 +231,13 @@ and [API overview](docs/api/overview.md).
 
 Read the [threat model](docs/security/threat-model.md) and
 [implementation status](IMPLEMENTATION_STATUS.md) before adopting this alpha.
+Invited evaluators should also follow the
+[private-alpha pilot guide](docs/enterprise/private-alpha-pilot.md).
 
 ## Specification and project status
 
 The bundled [Open Privacy Evidence Specification 0.1](specification/v0.1/README.md) is a proposed
-alpha draft—not an international standard and not endorsed or certified by NIST. The Python SDK,
+alpha draft. It is not an international standard and is not endorsed or certified by NIST. The Python SDK,
 JSON Schemas, and conformance fixtures evolve together.
 
 - [Phase 2 P0 implementation report](docs/reports/phase-2-p0.md)

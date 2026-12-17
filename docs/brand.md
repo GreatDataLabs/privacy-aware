@@ -6,7 +6,7 @@ universal privacy certification or guarantee.
 
 ## Primary lockup
 
-![PrivacyAware — from privacy claims to verifiable evidence](assets/brand/privacy-aware-lockup.png)
+![PrivacyAware - from privacy claims to verifiable evidence](assets/brand/privacy-aware-lockup.png)
 
 Use the horizontal lockup for repository, documentation, and presentation headers on light or
 high-contrast backgrounds. Keep the product spelling as **PrivacyAware**. The Python distribution

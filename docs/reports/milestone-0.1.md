@@ -21,14 +21,14 @@ not the exclusive model.
 No Databricks, Great-Generator, OpenDP, SmartNoise, Snowflake, Purview, DataHub, or OpenMetadata
 adapter is claimed in this milestone.
 
-## Review pass 1 — Technical architecture
+## Review pass 1 - Technical architecture
 
 The review retained a modular monolith, language-independent JSON Schemas, strict Pydantic models,
 offline core, plugin entry point, and decision/enforcement separation. Asset identity, processing
 context, claims, and evidence were separated and version-bound. No microservices or central service
 were introduced.
 
-## Review pass 2 — Privacy science
+## Review pass 2 - Privacy science
 
 Evidence categories and states remain independent. Classification and access evidence cannot become
 anonymity or DP claims. Empirical evidence requires threat model and adversary assumptions. Formal
@@ -36,7 +36,7 @@ DP metadata remains documentation rather than proof. The review fixed an unsafe 
 which the string “not independently reviewed” could have been counted as review; accepted review
 states are now conservative. Unknown claim applicability conditions produce `INDETERMINATE`.
 
-## Review pass 3 — Security
+## Review pass 3 - Security
 
 The review covered substitution, tampering, issuer trust/authority, replay, stale revocation,
 conflicts, metadata leakage, unsafe parsing/plugins, archives, and policy bypass. It added binding
@@ -44,14 +44,14 @@ checks between signed predicate timestamps and wrapper timestamps and made revok
 explicit in the revocation dimension. Presidio configuration was narrowed to aggregate allowlisted
 fields. Remaining risks are documented in the threat model.
 
-## Review pass 4 — Enterprise adoption
+## Review pass 4 - Enterprise adoption
 
 The CLI now exposes `asset register`, `passport create/inspect/sign`, `verify`, `policy validate`,
 `gate evaluate`, `report generate`, and `doctor`. A complete artificial producer-to-consumer example
 passes locally. The project still lacks authenticated platform connectors, notebooks, pilot results,
 and operational trust-store tooling.
 
-## Review pass 5 — Research and differentiation
+## Review pass 5 - Research and differentiation
 
 The research baseline maps NIST, attestation, provenance, policy, lineage, vocabulary, privacy-tool,
 and platform prior art. The supportable differentiation is the narrow composition of portable,

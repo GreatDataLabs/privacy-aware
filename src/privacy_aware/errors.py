@@ -21,6 +21,10 @@ class SigningError(PrivacyAwareError):
     """Signing or signature verification failed."""
 
 
+class TrustEnrollmentError(PrivacyAwareError):
+    """Consumer trust enrollment failed without changing trust policy."""
+
+
 class PolicyError(PrivacyAwareError):
     """A policy is invalid or could not be evaluated."""
 

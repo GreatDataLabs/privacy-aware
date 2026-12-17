@@ -24,7 +24,7 @@ binding and evaluation layer between those systems.
   relation, contribution bounds, mechanism, accounting, implementation, and deployment assumptions
   matter.
 - NIST SP 800-188 frames de-identification as a managed process involving intended use, risk,
-  techniques, release model, and re-identification risk—not a permanent property inferred from a
+  techniques, release model, and re-identification risk, rather than a permanent property inferred from a
   label.
 - in-toto, Sigstore, OpenLineage, OPA, W3C PROV, and Croissant demonstrate that portable
   attestations, lineage, policy decisions, provenance, and dataset metadata are useful independent

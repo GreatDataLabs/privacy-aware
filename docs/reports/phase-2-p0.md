@@ -265,7 +265,7 @@ independent external review.
    companion API is usable now; native upstream hooks and external-adopter reproduction remain open.
 6. **Research differentiation.** Checked claims against implemented evidence semantics. P0's
    defensible contribution is context-bound, independently dimensioned assurance and generated
-   adversarial validation—not a novel privacy theorem or standard. No new NIST conformity or
+   adversarial validation, not a novel privacy theorem or standard. No new NIST conformity or
    novelty claim was added.
 
 ## NIST, adoption, and research status

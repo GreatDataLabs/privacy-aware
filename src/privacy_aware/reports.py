@@ -96,7 +96,7 @@ def render_markdown(
     if decision is not None:
         lines.extend(["## Policy decision", "", f"Overall: **{decision.status.value}**", ""])
         lines.extend(
-            f"- `{item.rule}`: **{item.status.value}** — {item.message}" for item in decision.rules
+            f"- `{item.rule}`: **{item.status.value}** - {item.message}" for item in decision.rules
         )
         lines.append("")
     lines.extend(
@@ -144,7 +144,7 @@ def render_html(
             f"<h2>Policy decision: {html.escape(decision.status.value)}</h2><ul>"
             + "".join(
                 f"<li><code>{html.escape(item.rule)}</code>: "
-                f"<strong>{html.escape(item.status.value)}</strong> — {html.escape(item.message)}</li>"
+                f"<strong>{html.escape(item.status.value)}</strong> - {html.escape(item.message)}</li>"
                 for item in decision.rules
             )
             + "</ul>"

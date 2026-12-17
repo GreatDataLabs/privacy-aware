@@ -1,0 +1,15 @@
+{
+  "descriptor_version": "0.1",
+  "workspace_id": "example-workspace-id",
+  "metastore_id": "example-metastore-id",
+  "catalog_name": "privacy_pilot",
+  "schema_name": "assurance",
+  "table_name": "synthetic_customers",
+  "table_id": "example-unity-catalog-table-id",
+  "delta_version": 42,
+  "snapshot_timestamp": "2026-12-17T15:00:00Z",
+  "record_count": 100000,
+  "owner_references": ["group:data-product-owner"],
+  "steward_references": ["group:privacy-engineering"],
+  "upstream_asset_references": ["urn:example:source:customers-v7"]
+}

@@ -296,3 +296,78 @@ def test_enterprise_cli_surface(dataset_path: Path, tmp_path: Path) -> None:
     doctor = runner.invoke(app, ["doctor", "--json"])
     assert doctor.exit_code == 0, doctor.output
     assert "presidio" in json.loads(doctor.stdout)["built_in_adapters"]
+
+    context_path = tmp_path / "assurance-context.json"
+    context = runner.invoke(
+        app,
+        [
+            "policy",
+            "context",
+            "--passport",
+            str(passport_path),
+            "--purpose",
+            "model evaluation",
+            "--destination",
+            "internal sandbox",
+            "--output",
+            str(context_path),
+            "--json",
+        ],
+    )
+    assert context.exit_code == 0, context.output
+    assert json.loads(context_path.read_text(encoding="utf-8"))["context_version"] == "0.1"
+
+
+def test_consumer_trust_enrollment_cli(tmp_path: Path) -> None:
+    private = tmp_path / "issuer.pem"
+    public = tmp_path / "issuer.pub.pem"
+    generated = runner.invoke(
+        app,
+        [
+            "key",
+            "generate",
+            "--private-key",
+            str(private),
+            "--public-key",
+            str(public),
+            "--json",
+        ],
+    )
+    assert generated.exit_code == 0, generated.output
+    key_id = json.loads(generated.stdout)["key_id"]
+    trust_store = tmp_path / "trust.json"
+    audit_log = tmp_path / "trust.audit.json"
+    enrolled = runner.invoke(
+        app,
+        [
+            "trust",
+            "enroll",
+            "--public-key",
+            str(public),
+            "--issuer-id",
+            "enterprise-review-board",
+            "--trust-store",
+            str(trust_store),
+            "--audit-log",
+            str(audit_log),
+            "--mode",
+            "explicit",
+            "--actor",
+            "consumer-security@example.test",
+            "--source",
+            "approved change SEC-104",
+            "--authorized-role",
+            "reviewer",
+            "--authorized-claim-type",
+            "privacy_review",
+            "--authorized-scope",
+            "entire_artifact",
+            "--expected-key-id",
+            key_id,
+            "--json",
+        ],
+    )
+    assert enrolled.exit_code == 0, enrolled.output
+    assert json.loads(enrolled.stdout)["identity_assurance"] == "CONSUMER_ASSERTED_OUT_OF_BAND"
+    assert trust_store.is_file()
+    assert audit_log.is_file()

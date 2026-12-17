@@ -46,7 +46,7 @@
       "additionalProperties": false,
       "required": ["kind", "algorithm", "digest", "scope", "size_bytes", "canonicalization"],
       "properties": {
-        "kind": {"enum": ["artifact_bytes", "directory_manifest", "schema"]},
+        "kind": {"enum": ["artifact_bytes", "directory_manifest", "schema", "logical_content"]},
         "algorithm": {"const": "sha256"},
         "digest": {"$ref": "#/$defs/sha256"},
         "scope": {"type": "string", "minLength": 1},

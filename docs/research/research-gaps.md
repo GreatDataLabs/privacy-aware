@@ -43,5 +43,5 @@ Each hypothesis needs baselines, controlled scenarios, raw results, and independ
 - Conduct discovery interviews without leading respondents toward the proposed solution.
 - Pilot one real toolchain and one independent consumer per target sector.
 - Measure preparation effort, reproduction effort, false acceptance, unnecessary reassessment, and
-  audit reconstruction—not GitHub stars or unverified savings.
+  audit reconstruction rather than GitHub stars or unverified savings.
 - Perform name, PyPI, domain, and trademark clearance before public launch.

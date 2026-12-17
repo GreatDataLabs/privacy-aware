@@ -11,14 +11,18 @@ import typer
 
 from .. import __version__
 from ..asset import PrivacyAsset
+from ..assurance import AssuranceContext, build_assurance_context, evaluate_opa
 from ..bundles import create_bundle, verify_bundle
 from ..errors import PrivacyAwareError
 from ..fingerprints import inspect_asset
-from ..jsonutil import dumps_pretty, load_json
-from ..models import AssetType, CheckStatus, PolicyDecision, PolicyStatus
+from ..integrations.databricks import load_databricks_snapshot, register_databricks_snapshot
+from ..jsonutil import dumps_pretty, load_json, write_json
+from ..logical_fingerprints import fingerprint_logical_table, load_logical_profile
+from ..models import AssetType, CheckStatus, PolicyDecision, PolicyStatus, ReleaseRequest
 from ..passport import PrivacyPassport
 from ..policy import evaluate_policy, evaluate_release, load_policy
 from ..signing import generate_keypair, key_id_for, load_public_key_pem
+from ..trust import EnrollmentMode, enroll_issuer
 from ..verification import verify
 
 app = typer.Typer(
@@ -35,6 +39,7 @@ gate_app = typer.Typer(help="Evaluate deterministic release gates.", no_args_is_
 report_app = typer.Typer(help="Generate human-readable evidence reports.", no_args_is_help=True)
 bundle_app = typer.Typer(help="Create and verify safe portable bundles.", no_args_is_help=True)
 key_app = typer.Typer(help="Generate local Ed25519 signing keys.", no_args_is_help=True)
+trust_app = typer.Typer(help="Manage consumer-controlled issuer enrollment.", no_args_is_help=True)
 app.add_typer(evidence_app, name="evidence")
 app.add_typer(policy_app, name="policy")
 app.add_typer(asset_app, name="asset")
@@ -43,6 +48,7 @@ app.add_typer(gate_app, name="gate")
 app.add_typer(report_app, name="report")
 app.add_typer(bundle_app, name="bundle")
 app.add_typer(key_app, name="key")
+app.add_typer(trust_app, name="trust")
 
 
 def _version(value: bool) -> None:
@@ -150,16 +156,23 @@ def validate_command(
 @app.command("fingerprint")
 def fingerprint_command(
     asset: Path = typer.Argument(..., exists=True, readable=True),
+    logical_profile: Path | None = typer.Option(
+        None, "--logical-profile", exists=True, readable=True
+    ),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
-    """Compute exact and available schema fingerprints."""
+    """Compute exact, schema, and optional experimental logical fingerprints."""
 
     try:
         result = inspect_asset(asset)
+        fingerprints = [item.model_dump(mode="json") for item in result.fingerprints]
+        if logical_profile is not None:
+            logical = fingerprint_logical_table(asset, load_logical_profile(logical_profile))
+            fingerprints.append(logical.model_dump(mode="json"))
         payload = {
             "artifact_format": result.artifact_format,
             "record_count": result.record_count,
-            "fingerprints": [item.model_dump(mode="json") for item in result.fingerprints],
+            "fingerprints": fingerprints,
             "artifacts": [item.model_dump(mode="json") for item in result.artifacts],
         }
         _emit(payload, json_output=json_output)
@@ -195,6 +208,34 @@ def asset_register_command(
                 "status": "registered",
                 "asset_id": asset.identity.id,
                 "asset_version": asset.identity.version,
+                "registration": str(output),
+            },
+            json_output=json_output,
+        )
+    except (PrivacyAwareError, OSError, ValueError) as exc:
+        _fail(exc)
+
+
+@asset_app.command("import-databricks")
+def asset_import_databricks_command(
+    descriptor: Path = typer.Option(..., "--descriptor", exists=True, readable=True),
+    assessment_scope: str = typer.Option("entire_artifact", "--scope"),
+    output: Path = typer.Option(Path("asset.json"), "--output"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Register an exported Unity Catalog Delta snapshot without claiming a live query."""
+
+    try:
+        snapshot = load_databricks_snapshot(descriptor)
+        asset = register_databricks_snapshot(snapshot, assessment_scope=assessment_scope)
+        asset.save(output)
+        _emit(
+            {
+                "status": "registered",
+                "asset_id": asset.identity.id,
+                "asset_version": asset.identity.version,
+                "immutable_snapshot_id": asset.identity.immutable_snapshot_id,
+                "live_platform_verified": False,
                 "registration": str(output),
             },
             json_output=json_output,
@@ -457,6 +498,70 @@ def policy_validate_command(
         _fail(exc)
 
 
+@policy_app.command("context")
+def policy_context_command(
+    passport: Path = typer.Option(..., "--passport", exists=True, readable=True),
+    purpose: str = typer.Option(..., "--purpose"),
+    destination: str = typer.Option(..., "--destination"),
+    output: Path = typer.Option(..., "--output"),
+    consumer_id: str | None = typer.Option(None, "--consumer-id"),
+    consumer_class: str | None = typer.Option(None, "--consumer-class"),
+    asset: Path | None = typer.Option(None, "--asset", exists=True, readable=True),
+    trust_store: Path | None = typer.Option(None, "--trust-store", exists=True, readable=True),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Export a versioned engine-neutral policy input."""
+
+    try:
+        loaded = PrivacyPassport.load(passport)
+        verification = verify(passport=loaded, asset=asset, trust_store=trust_store)
+        request = ReleaseRequest(
+            asset_id=loaded.document.asset.id,
+            asset_version=loaded.document.asset.version,
+            purpose=purpose,
+            destination=destination,
+            consumer_id=consumer_id,
+            consumer_class=consumer_class,
+        )
+        context = build_assurance_context(
+            passport=loaded,
+            request=request,
+            verification=verification,
+        )
+        write_json(output, context.model_dump(mode="json"))
+        _emit(
+            {"status": "CREATED", "output": str(output), "context_digest": context.context_digest},
+            json_output=json_output,
+        )
+    except (PrivacyAwareError, OSError, ValueError) as exc:
+        _fail(exc)
+
+
+@policy_app.command("opa-evaluate")
+def policy_opa_evaluate_command(
+    context: Path = typer.Option(..., "--context", exists=True, readable=True),
+    rego: Path = typer.Option(..., "--rego", exists=True, readable=True),
+    query: str = typer.Option("data.privacyaware.release", "--query"),
+    executable: str = typer.Option("opa", "--opa-executable"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Evaluate a normalized assurance context with an installed OPA runtime."""
+
+    try:
+        parsed = AssuranceContext.model_validate(load_json(context))
+        decision = evaluate_opa(
+            context=parsed,
+            policy_path=rego,
+            query=query,
+            executable=executable,
+        )
+        _emit(decision, json_output=json_output)
+        if decision.status != PolicyStatus.PASS:
+            raise typer.Exit(code=4)
+    except (PrivacyAwareError, OSError, ValueError) as exc:
+        _fail(exc, code=4)
+
+
 @gate_app.command("evaluate")
 def gate_evaluate_command(
     passport: Path = typer.Option(..., "--passport", exists=True, readable=True),
@@ -641,6 +746,44 @@ def key_identify_command(
     try:
         key = load_public_key_pem(public_key.read_text(encoding="ascii"))
         _emit({"key_id": key_id_for(key)}, json_output=json_output)
+    except (PrivacyAwareError, OSError, ValueError, UnicodeError) as exc:
+        _fail(exc)
+
+
+@trust_app.command("enroll")
+def trust_enroll_command(
+    public_key: Path = typer.Option(..., "--public-key", exists=True, readable=True),
+    issuer_id: str = typer.Option(..., "--issuer-id"),
+    trust_store: Path = typer.Option(..., "--trust-store"),
+    audit_log: Path = typer.Option(..., "--audit-log"),
+    mode: EnrollmentMode = typer.Option(..., "--mode", case_sensitive=False),
+    actor: str = typer.Option(..., "--actor"),
+    source: str = typer.Option(..., "--source"),
+    authorized_role: list[str] = typer.Option(..., "--authorized-role"),
+    authorized_claim_type: list[str] = typer.Option(..., "--authorized-claim-type"),
+    authorized_scope: list[str] = typer.Option(..., "--authorized-scope"),
+    expected_key_id: str | None = typer.Option(None, "--expected-key-id"),
+    acknowledge_tofu_risk: bool = typer.Option(False, "--acknowledge-tofu-risk"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Enroll an issuer explicitly or through acknowledged trust on first use."""
+
+    try:
+        event = enroll_issuer(
+            public_key_path=public_key,
+            issuer_id=issuer_id,
+            trust_store_path=trust_store,
+            audit_log_path=audit_log,
+            mode=mode,
+            actor=actor,
+            source=source,
+            authorized_roles=authorized_role,
+            authorized_claim_types=authorized_claim_type,
+            authorized_scopes=authorized_scope,
+            expected_key_id=expected_key_id,
+            acknowledge_tofu_risk=acknowledge_tofu_risk,
+        )
+        _emit(event, json_output=json_output)
     except (PrivacyAwareError, OSError, ValueError, UnicodeError) as exc:
         _fail(exc)
 

@@ -23,7 +23,7 @@ PrivacyAware should integrate with established tools instead of claiming to repl
 The current implementation combines exact local asset binding, typed evidence, contextual claims,
 offline cryptographic verification, local issuer authorization, and deterministic release policy in
 one small package. Each constituent idea has prior art. The contribution is the narrow composition
-and its explicit anti-false-assurance semantics—not a claim that privacy assurance or attestation
+and its explicit anti-false-assurance semantics; it does not claim that privacy assurance or attestation
 was invented here.
 
 ## Build-versus-integrate decisions

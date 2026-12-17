@@ -65,6 +65,7 @@ class FingerprintKind(str, Enum):
     ARTIFACT_BYTES = "artifact_bytes"
     DIRECTORY_MANIFEST = "directory_manifest"
     SCHEMA = "schema"
+    LOGICAL_CONTENT = "logical_content"
 
 
 class EvidenceKind(str, Enum):

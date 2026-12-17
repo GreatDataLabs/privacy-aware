@@ -21,7 +21,11 @@ nav:
       - Anonymeter: integrations/anonymeter.md
       - Microsoft Presidio: integrations/presidio.md
       - Great-Generator: integrations/great-generator.md
+      - Databricks: integrations/databricks.md
+      - Open Policy Agent: integrations/opa.md
   - Enterprise release gates: enterprise/release-gates.md
+  - Private-alpha pilot: enterprise/private-alpha-pilot.md
+  - Experimental logical fingerprints: experimental/logical-fingerprints.md
   - Tutorials:
       - Existing datasets: tutorials/existing-datasets.md
       - Trust stores: tutorials/trust-stores.md
@@ -33,6 +37,7 @@ nav:
   - Reports:
       - Phase 1–2 milestone: reports/milestone-0.1.md
       - Initial-release stabilization: reports/initial-release-stabilization.md
+      - Release readiness 2026-12-17: reports/release-readiness-2026-12-17.md
   - Research:
       - Problem validation: research/problem-validation.md
       - Competitive landscape: research/competitive-landscape.md

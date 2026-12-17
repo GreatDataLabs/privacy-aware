@@ -6,7 +6,7 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
 
 ## Initial public release blockers
 
-### IR-01 — Independent assurance reviews
+### IR-01 - Independent assurance reviews
 
 - Priority/milestone: `priority:p0`, `initial-public-release`
 - Labels: `area:security`, `area:science`, `area:adoption`
@@ -16,7 +16,7 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
   - reviewer identity, scope, commit, methods, findings, and dispositions are public;
   - no unresolved critical/high finding and every limitation is reflected in claims/docs.
 
-### IR-02 — Professional identity and trademark clearance
+### IR-02 - Professional identity and trademark clearance
 
 - Priority/milestone: `priority:p0`, `initial-public-release`
 - Labels: `area:release`
@@ -26,7 +26,7 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
   - approved distribution/import/domain names recorded and reserved;
   - collision decision and fallback rename plan approved by a named maintainer.
 
-### IR-03 — Raise trust-critical branch coverage to 95%
+### IR-03 - Raise trust-critical branch coverage to 95%
 
 - Priority/milestone: `priority:p0`, `initial-public-release`
 - Labels: `area:security`, `area:release`
@@ -37,7 +37,7 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
   - rollback failure injection, malformed/oversized inputs, and cross-platform path cases included;
   - no test-only bypasses in production code and coverage artifact retained by CI.
 
-### IR-04 — Resolve or scope Anonymeter Python 3.13 incompatibility
+### IR-04 - Resolve or scope Anonymeter Python 3.13 incompatibility
 
 - Priority/milestone: `priority:p1`, `initial-public-release`
 - Labels: `area:science`, `area:interop`, `area:release`
@@ -49,15 +49,18 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
 
 ## Private-alpha hardening
 
-### PA-01 — Consumer trust bootstrap profiles
+### PA-01 - Consumer trust bootstrap profiles
 
 - Priority/milestone: `priority:p1`, `private-alpha`
 - Labels: `area:security`, `area:adoption`
 - Dependencies: pilot identity provider/key-management choice
 - Acceptance criteria: authenticated enrollment, rotation, revocation, audit ownership, and negative
   substitution/replay cases for at least one pilot environment.
+- Current status: explicit key-ID enrollment, acknowledged TOFU, continuity checks, substitution
+  rejection, authority-change rejection, and hash-chain validation are implemented. Enterprise
+  identity proof, managed rotation/revocation, authenticated audit storage, and a pilot remain open.
 
-### PA-02 — Evidence publication/redaction profile
+### PA-02 - Evidence publication/redaction profile
 
 - Priority/milestone: `priority:p1`, `private-alpha`
 - Labels: `area:security`, `area:adoption`
@@ -65,7 +68,7 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
 - Acceptance criteria: public/restricted/withheld bundle behavior, deterministic redaction manifest,
   and tests proving raw records/detected values are absent.
 
-### PA-03 — Representative performance budgets
+### PA-03 - Representative performance budgets
 
 - Priority/milestone: `priority:p1`, `private-alpha`
 - Labels: `area:adoption`, `area:release`
@@ -75,23 +78,28 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
 
 ## Later interoperability (blocked on mandatory release gates)
 
-### IN-01 — Genuine Databricks immutable-snapshot adapter
+### IN-01 - Genuine Databricks immutable-snapshot adapter
 
 - Priority/milestone: `priority:p2`, `enterprise-interop`
 - Labels: `area:interop`
 - Dependencies: IR-01 through IR-04 and authorized test workspace
 - Acceptance criteria: immutable Delta/table identity, privacy-safe tags, permission/error tests,
   mocked SDK contracts, and a clearly labeled live credential run.
+- Current status: strict offline descriptor import and version-binding tests are implemented. No SDK,
+  credential, permission, or live workspace execution is claimed.
 
-### IN-02 — OPA/Rego policy interoperability
+### IN-02 - OPA/Rego policy interoperability
 
 - Priority/milestone: `priority:p2`, `enterprise-interop`
 - Labels: `area:interop`, `area:security`
 - Dependencies: stable normalized assurance input and IR-01 through IR-04
 - Acceptance criteria: local executable/endpoint adapters, four-outcome contract, stable reason codes,
   timeout/malformed-response tests, and fail-closed behavior.
+- Current status: versioned context export and the local executable boundary are implemented with
+  allow, deny, undefined, unavailable, timeout, malformed, and process-failure tests. Endpoint and
+  live policy parity work remain open.
 
-### IN-03 — Typed Privacy Evidence Lineage prototype
+### IN-03 - Typed Privacy Evidence Lineage prototype
 
 - Priority/milestone: `priority:p2`, `enterprise-interop`
 - Labels: `area:science`, `area:interop`
@@ -101,7 +109,7 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
 
 ## Continuous assurance
 
-### CA-01 — Evidence lifecycle and reassessment events
+### CA-01 - Evidence lifecycle and reassessment events
 
 - Priority/milestone: `priority:p3`, `continuous-assurance`
 - Labels: `area:security`, `area:interop`

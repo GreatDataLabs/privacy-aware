@@ -1,6 +1,6 @@
 # PrivacyAware documentation
 
-![PrivacyAware — from privacy claims to verifiable evidence](assets/brand/privacy-aware-lockup.png)
+![PrivacyAware - from privacy claims to verifiable evidence](assets/brand/privacy-aware-lockup.png)
 
 PrivacyAware is alpha, vendor-neutral privacy assurance infrastructure for enterprise data and AI.
 It binds immutable asset versions and processing contexts to typed evidence, claims, attestations,
