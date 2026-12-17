@@ -1,5 +1,9 @@
 # PrivacyAware
 
+<p align="center">
+  <img src="docs/assets/brand/privacy-aware-lockup.png" alt="PrivacyAware — from privacy claims to verifiable evidence" width="900">
+</p>
+
 PrivacyAware turns privacy evidence into a release decision that another team can verify.
 
 A producer fingerprints an exact data artifact, attaches provenance or assessment evidence, and
@@ -9,6 +13,12 @@ fail-closed policy.
 
 It is local-first, deterministic, and vendor-neutral. It is not a privacy certification, anonymizer,
 data catalog, legal-compliance engine, or proof that a dataset is safe for every use.
+
+[![PrivacyAware release architecture: collect evidence, bind and attest, independently verify and evaluate, then enforce a fail-closed release gate](docs/assets/architecture/privacy-aware-release-architecture-v0.1.png)](docs/architecture/README.md)
+
+The diagram is a conceptual release view. The [architecture documentation](docs/architecture/README.md)
+and [implementation status](IMPLEMENTATION_STATUS.md) distinguish shipped, partial, and proposed
+capabilities.
 
 ## Why use it?
 

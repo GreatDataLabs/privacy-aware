@@ -1,7 +1,8 @@
 # Implementation status
 
 Updated: 2026-12-16. Package version: `0.1.0a1`. Initial-release stabilization starting commit:
-`874c14e`; current release decision: **READY_FOR_PRIVATE_ALPHA**, not public release.
+`874c14e`; validated code candidate: `9e177e9`; current release decision:
+**READY_FOR_PRIVATE_ALPHA**, not public release.
 
 PrivacyAware is an alpha reference implementation, not a certification platform. The Open Privacy
 Evidence Specification 0.1 is a proposed draft, not a recognized standard.
@@ -22,7 +23,7 @@ Evidence Specification 0.1 is a proposed draft, not a recognized standard.
   installed Great-Generator package boundary.
 - Supports both Great-Generator 0.1.8 export surfaces observed in practice: PyPI's `export_data` and
   the inspected repository's additive `export_dataset` API.
-- Executed 20 controlled adversarial scenarios plus one valid control. All 21 matched documented
+- Executed 24 controlled adversarial scenarios plus one valid control. All 25 matched documented
   expectations in the checked result artifact; those fixture results are not a general guarantee.
 - Added a working GitHub Actions production-to-nonproduction privacy gate with separate failure-mode,
   decision, and protected-release jobs plus an immediate pre-release TOCTOU recheck.
@@ -84,9 +85,8 @@ or production-ready.
   evidence. Native Presidio 2.2.366 is the audited actual-tool boundary.
 - The named external follow-up review and supplied integration patch were not present as separate
   files in the provided attachment, so their provenance could not be independently validated.
-- Current stabilization changes are local and unpushed; hosted CI has not validated the candidate.
-- The pre-final package build/smoke passed, but the final post-change isolated rebuild was blocked by
-  the local approval service usage limit and must be rerun in CI.
+- Hosted CI run `49975304488` passed the Python 3.10–3.13 test matrix, package build/install,
+  dependency audit, native Presidio and Anonymeter boundaries, and commit-bound assurance jobs.
 
 See the factual [P0 implementation report](docs/reports/phase-2-p0.md),
 [initial-release stabilization report](docs/reports/initial-release-stabilization.md),

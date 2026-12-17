@@ -3,6 +3,15 @@
 PrivacyAware is a modular monolith: one specification, one lightweight Python package, and one CLI.
 No microservice or central SaaS is required for the core workflow.
 
+![PrivacyAware v0.1 conceptual release architecture](../assets/architecture/privacy-aware-release-architecture-v0.1.png)
+
+The release view shows the producer, exchange, consumer, and enforcement trust boundaries. It is a
+conceptual map, not a certification or a claim that every labeled future integration is complete.
+The [implementation status](https://github.com/GreatDataLabs/privacy-aware/blob/main/IMPLEMENTATION_STATUS.md)
+is authoritative.
+
+## Core dataflow
+
 ```mermaid
 flowchart LR
   A[Immutable data or AI asset] --> F[PrivacyAsset fingerprint / snapshot binding]
@@ -33,6 +42,16 @@ flowchart LR
 | PrivacyGate | Context-bound release request and decision digest |
 | PrivacyReport | Markdown and HTML output with interpretation boundaries |
 | PrivacyLineage, Monitor, Budget, Impact, Connect | Planned; no production implementation claim |
+
+## Ecosystem view
+
+![PrivacyAware ecosystem overview, with proposed and experimental capabilities marked by asterisks](../assets/architecture/privacy-aware-ecosystem-overview.png)
+
+Items marked with an asterisk are proposed, experimental, or future capabilities. In particular,
+the repository does not currently ship a REST service, MCP server, Databricks/Snowflake/Fabric
+connector, OPA runtime, OpenDP mechanism runner, privacy-lineage engine, or continuous monitoring
+service. The diagram is useful for direction and system boundaries; it must be read with the status
+page and roadmap.
 
 ## Trust boundaries
 
