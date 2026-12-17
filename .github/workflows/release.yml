@@ -37,7 +37,7 @@ jobs:
           python -m benchmarks.performance.runner
           --output release-validation/performance.json
           --rows 10000 --directory-files 100 --repetitions 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-validation-evidence
           path: |
@@ -68,12 +68,12 @@ jobs:
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: "dist/*"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: privacy-aware-distributions
           path: dist/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: privacy-aware-sbom
           path: release-assets/
