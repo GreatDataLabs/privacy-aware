@@ -6,7 +6,7 @@ import csv
 import importlib.metadata
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from pydantic import ValidationError as PydanticValidationError
 
@@ -205,7 +205,7 @@ def run_presidio_scan(
                         results = recognizer.analyze(
                             text=cell,
                             entities=[entity],
-                            nlp_artifacts=None,  # type: ignore[arg-type]
+                            nlp_artifacts=cast(Any, None),
                         )
                         counts[entity] += sum(result.score >= score_threshold for result in results)
     except (OSError, UnicodeDecodeError, csv.Error) as exc:
