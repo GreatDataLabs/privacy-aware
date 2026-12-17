@@ -15,6 +15,7 @@ def consume(
     policy_path: Path,
     output_dir: Path,
     *,
+    trust_store_path: Path | None = None,
     purpose: str = "software_testing",
     destination: str = "nonproduction",
     consumer_class: str = "engineering",
@@ -22,10 +23,13 @@ def consume(
     metadata = load_json(metadata_path)
     if not isinstance(metadata, dict):
         raise ValueError("Producer metadata must be a JSON object")
+    consumer_trust = trust_store_path or output_dir / "consumer-trust-store.json"
+    if not consumer_trust.is_file():
+        raise ValueError("Consumer trust store is missing; run the explicit enrollment step")
     verification = verify(
         asset=str(metadata["dataset"]),
         passport=str(metadata["passport"]),
-        trust_store=str(metadata["trust_store"]),
+        trust_store=consumer_trust,
     )
     decision = evaluate_release(
         passport=str(metadata["passport"]),
@@ -46,6 +50,7 @@ def main() -> None:
     parser.add_argument("--metadata", type=Path, required=True)
     parser.add_argument("--policy", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--trust-store", type=Path)
     parser.add_argument("--purpose", default="software_testing")
     parser.add_argument("--destination", default="nonproduction")
     parser.add_argument("--consumer-class", default="engineering")
@@ -54,6 +59,7 @@ def main() -> None:
         args.metadata,
         args.policy,
         args.output,
+        trust_store_path=args.trust_store,
         purpose=args.purpose,
         destination=args.destination,
         consumer_class=args.consumer_class,

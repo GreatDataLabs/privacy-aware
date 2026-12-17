@@ -79,7 +79,7 @@ def main() -> None:
         allowed.require_pass()
         print(f"valid release: {allowed.status.value}")
 
-        result.dataset_path.write_text(
+        next(result.dataset_path.rglob("*.csv")).write_text(
             "customer_id,email,balance\n999,tampered@example.test,0\n",
             encoding="utf-8",
         )

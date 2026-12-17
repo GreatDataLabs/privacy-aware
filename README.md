@@ -108,11 +108,21 @@ Run the same producer and consumer locally:
 
 ```bash
 python examples/ci_gate/produce.py --output gate-artifacts
+python examples/ci_gate/enroll.py \
+  --metadata gate-artifacts/producer-metadata.json \
+  --output gate-artifacts/consumer-trust-store.json \
+  --expected-issuer ci-artificial-data-producer
 python examples/ci_gate/consume.py \
   --metadata gate-artifacts/producer-metadata.json \
   --policy examples/ci_gate/nonproduction-release.yaml \
   --output gate-artifacts
-privacy-aware gate enforce gate-artifacts/decision.json --json
+privacy-aware gate enforce gate-artifacts/decision.json \
+  --passport gate-artifacts/artificial-customers.privacy-passport.json \
+  --asset gate-artifacts/artificial-customers \
+  --policy examples/ci_gate/nonproduction-release.yaml \
+  --trust-store gate-artifacts/consumer-trust-store.json \
+  --purpose software_testing --destination nonproduction \
+  --consumer-class engineering --json
 ```
 
 The demonstration also executes asset tampering, evidence expiry, purpose reuse, and missing-evidence
@@ -121,9 +131,9 @@ cases. PrivacyAware returns a decision; the CI system remains the enforcement po
 ## Executed adversarial validation
 
 The controlled suite at [`benchmarks/assurance_scenarios`](benchmarks/assurance_scenarios/README.md)
-executes 20 threat scenarios plus one valid control. The latest checked-in run produced:
+executes 24 threat scenarios plus one valid control. The latest checked-in run produced:
 
-- 21/21 scenarios matching their documented expectations;
+- 25/25 scenarios matching their documented expectations;
 - 100% controlled-threat detection;
 - 0% false acceptance and 0% false rejection in these fixtures; and
 - 100% correctness for the explicitly asserted verification dimensions.
@@ -146,8 +156,8 @@ python -m benchmarks.assurance_scenarios.runner \
 | Integration | Executed boundary | What it establishes |
 |---|---|---|
 | Great-Generator 0.1.8 | Actual `generate_from_schema`, `generate_relational`, published `export_data`/repository `export_dataset`, and manifest APIs | Artificial-data artifact, schema and configuration binding, producer-declared provenance, optional empirical evidence and signing |
-| Anonymeter export | Documented JSON export | Conditional empirical disclosure-risk evidence with threat model and uncertainty |
-| Microsoft Presidio summary | Aggregate export only | Entity counts and scan scope; detected source text is rejected |
+| Anonymeter 1.1.0 | Actual optional `SinglingOutEvaluator` boundary on Python 3.12, plus portable JSON import | Conditional empirical disclosure-risk evidence with threat model and uncertainty; aggregate output only |
+| Microsoft Presidio 2.2.366 | Actual optional built-in recognizer boundary on Python 3.13, plus aggregate import | Entity counts and scan scope; source text, matched values, and column names are omitted/rejected |
 | Generic Open Privacy Evidence JSON | Versioned evidence schema | Typed evidence and source artifact digest |
 
 The Great-Generator companion API works today. A checked `git apply --check` upstream patch is in
@@ -170,6 +180,9 @@ privacy-aware gate evaluate \
   --passport passport.json --asset DATA.csv --policy policy.yaml \
   --purpose PURPOSE --destination DESTINATION --json
 ```
+
+See [existing-dataset onboarding](docs/tutorials/existing-datasets.md) for the generator-independent
+flow and the optional native privacy evaluation command.
 
 See the [release-gate guide](docs/enterprise/release-gates.md), [policy tutorial](docs/tutorials/policies.md),
 and [API overview](docs/api/overview.md).

@@ -277,6 +277,72 @@ def evidence_import_command(
         _fail(exc)
 
 
+@evidence_app.command("anonymeter-singling-out")
+def anonymeter_singling_out_command(
+    original: Path = typer.Option(..., "--original", exists=True, readable=True),
+    synthetic: Path = typer.Option(..., "--synthetic", exists=True, readable=True),
+    control: Path = typer.Option(..., "--control", exists=True, readable=True),
+    output: Path = typer.Option(..., "--output"),
+    scope: str = typer.Option(..., "--scope"),
+    n_attacks: int = typer.Option(100, "--n-attacks", min=1),
+    n_cols: int = typer.Option(3, "--n-cols", min=1),
+    mode: str = typer.Option("multivariate", "--mode"),
+    seed: int | None = typer.Option(0, "--seed"),
+    max_attempts: int = typer.Option(10_000, "--max-attempts", min=1),
+    overwrite: bool = typer.Option(False, "--overwrite"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run the optional native Anonymeter boundary and emit aggregate evidence."""
+
+    try:
+        from ..adapters.anonymeter import run_singling_out_evaluation
+
+        destination = run_singling_out_evaluation(
+            original=original,
+            synthetic=synthetic,
+            control=control,
+            output=output,
+            scope=scope,
+            n_attacks=n_attacks,
+            n_cols=n_cols,
+            mode=mode,
+            seed=seed,
+            max_attempts=max_attempts,
+            overwrite=overwrite,
+        )
+        _emit({"status": "evaluated", "report": str(destination)}, json_output=json_output)
+    except (PrivacyAwareError, OSError, ValueError) as exc:
+        _fail(exc)
+
+
+@evidence_app.command("presidio-scan")
+def presidio_scan_command(
+    dataset: Path = typer.Option(..., "--dataset", exists=True, readable=True),
+    output: Path = typer.Option(..., "--output"),
+    scope: str = typer.Option(..., "--scope"),
+    language: str = typer.Option("en", "--language"),
+    score_threshold: float = typer.Option(0.35, "--score-threshold", min=0, max=1),
+    overwrite: bool = typer.Option(False, "--overwrite"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run optional Presidio recognizers and emit aggregate-only evidence."""
+
+    try:
+        from ..adapters.presidio import run_presidio_scan
+
+        destination = run_presidio_scan(
+            dataset=dataset,
+            output=output,
+            scope=scope,
+            language=language,
+            score_threshold=score_threshold,
+            overwrite=overwrite,
+        )
+        _emit({"status": "evaluated", "report": str(destination)}, json_output=json_output)
+    except (PrivacyAwareError, OSError, ValueError) as exc:
+        _fail(exc)
+
+
 @passport_app.command("sign")
 def sign_command(
     passport: Path = typer.Option(..., "--passport", exists=True, readable=True),
@@ -431,15 +497,26 @@ def gate_enforce_command(
     destination: str | None = typer.Option(None, "--destination"),
     consumer_id: str | None = typer.Option(None, "--consumer-id"),
     consumer_class: str | None = typer.Option(None, "--consumer-class"),
+    trust_decision_record: bool = typer.Option(
+        False,
+        "--trust-decision-record",
+        help="Accept stored-only enforcement because external controls authenticate the record.",
+    ),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
-    """Fail closed unless a stored decision is bound, unexpired, and PASS."""
+    """Fail closed unless current inputs pass or protected storage authenticates the decision."""
 
     try:
         value = load_json(decision)
         parsed = PolicyDecision.model_validate(value)
         parsed.require_pass()
         recheck_values = [passport, policy, asset, purpose, destination]
+        if not any(item is not None for item in recheck_values) and not trust_decision_record:
+            raise ValueError(
+                "Stored decision records are not authenticated by their binding digest; provide "
+                "all current recheck inputs or explicitly use --trust-decision-record only with "
+                "protected, authenticated storage"
+            )
         if any(item is not None for item in recheck_values):
             if (
                 passport is None

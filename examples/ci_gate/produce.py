@@ -13,7 +13,6 @@ from privacy_aware.integrations.great_generator import (
     generate_from_schema_with_passport,
 )
 from privacy_aware.jsonutil import write_json
-from privacy_aware.models import TrustedIssuer, TrustedKey, TrustStore
 from privacy_aware.signing import generate_keypair
 
 
@@ -47,31 +46,13 @@ def produce(output_dir: Path) -> dict[str, str]:
             ),
         ),
     )
-    trust_store = TrustStore(
-        revocation_checked_at=now,
-        revocation_max_age_days=1,
-        issuers=[
-            TrustedIssuer(
-                issuer_id="ci-artificial-data-producer",
-                keys=[
-                    TrustedKey(
-                        key_id=key_id,
-                        public_key_pem=public_key.read_text(encoding="ascii"),
-                    )
-                ],
-                authorized_roles=["producer"],
-                authorized_claim_types=["*"],
-                authorized_scopes=["entire_artifact"],
-            )
-        ],
-    )
-    trust_store_path = output_dir / "consumer-trust-store.json"
-    write_json(trust_store_path, trust_store.model_dump(mode="json"))
     metadata = {
         "dataset": str(result.dataset_path),
         "passport": str(result.passport_path),
         "generation_manifest": str(result.generation_manifest_path),
-        "trust_store": str(trust_store_path),
+        "issuer_id": "ci-artificial-data-producer",
+        "key_id": key_id,
+        "public_key": str(public_key),
     }
     write_json(output_dir / "producer-metadata.json", metadata)
     return metadata

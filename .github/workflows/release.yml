@@ -13,7 +13,40 @@ permissions:
   contents: read
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev,docs,presidio]" pip-audit
+      - run: python -m pip_audit
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: pytest --cov=privacy_aware --cov-report=term-missing --cov-report=xml -ra
+      - run: mkdocs build --strict
+      - run: python examples/great_generator_end_to_end.py
+      - run: >-
+          python -m benchmarks.assurance_scenarios.runner
+          --output release-validation/assurance-scenarios.json
+      - run: >-
+          python -m benchmarks.performance.runner
+          --output release-validation/performance.json
+          --rows 10000 --directory-files 100 --repetitions 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-validation-evidence
+          path: |
+            coverage.xml
+            release-validation/
+          if-no-files-found: error
+
   build:
+    needs: validate
     runs-on: ubuntu-latest
     permissions:
       contents: read

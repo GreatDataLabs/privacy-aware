@@ -4,8 +4,13 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
+import importlib.metadata
 import json
+import platform
 import shutil
+import subprocess
+import sys
 import tempfile
 import zipfile
 from collections.abc import Callable, Mapping
@@ -36,6 +41,7 @@ from privacy_aware.passport import PrivacyPassport
 from privacy_aware.signing import generate_keypair
 
 NOW = datetime(2026, 12, 15, 12, tzinfo=timezone.utc)
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 POLICY: dict[str, Any] = {
     "policy_version": "0.1",
@@ -256,7 +262,7 @@ def _asset_substitution(context: ScenarioContext) -> ObservedOutcome:
 
 def _modified_after_approval(context: ScenarioContext) -> ObservedOutcome:
     _, approved, _ = _assess(context)
-    context.dataset.write_text(
+    next(context.dataset.rglob("*.csv")).write_text(
         "customer_id,email,balance\n1,changed@example.test,1\n", encoding="utf-8"
     )
     verification, current, outcome = _assess(context)
@@ -349,6 +355,26 @@ def _conflicting_evidence(context: ScenarioContext) -> ObservedOutcome:
 
 def _context_reuse(context: ScenarioContext) -> ObservedOutcome:
     return _assess(context, purpose="model_training")[2]
+
+
+def _destination_reuse(context: ScenarioContext) -> ObservedOutcome:
+    return _assess(context, destination="production")[2]
+
+
+def _directory_addition(context: ScenarioContext) -> ObservedOutcome:
+    (context.dataset / "unexpected.csv").write_text("id\n1\n", encoding="utf-8")
+    return _assess(context)[2]
+
+
+def _directory_rename(context: ScenarioContext) -> ObservedOutcome:
+    source = next(context.dataset.rglob("*.csv"))
+    source.rename(source.with_name(f"renamed-{source.name}"))
+    return _assess(context)[2]
+
+
+def _directory_replacement(context: ScenarioContext) -> ObservedOutcome:
+    next(context.dataset.rglob("*.csv")).write_text("id\n999\n", encoding="utf-8")
+    return _assess(context)[2]
 
 
 def _version_mismatch(context: ScenarioContext) -> ObservedOutcome:
@@ -782,6 +808,54 @@ def _definitions() -> list[ScenarioDefinition]:
             block_limits,
             _unsafe_bundle,
         ),
+        ScenarioDefinition(
+            "ADV-021",
+            "Destination reuse",
+            "A nonproduction approval is presented for a production destination.",
+            ["Asset and signed passport are unchanged."],
+            ["passport", "release request"],
+            {"asset_integrity": "VALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _destination_reuse,
+        ),
+        ScenarioDefinition(
+            "ADV-022",
+            "Directory file addition",
+            "A new file is inserted into an approved directory asset.",
+            ["The signed directory manifest remains unchanged."],
+            ["dataset directory", "passport"],
+            {"asset_integrity": "INVALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _directory_addition,
+        ),
+        ScenarioDefinition(
+            "ADV-023",
+            "Directory file rename",
+            "A bound file is renamed after approval.",
+            ["File bytes are otherwise unchanged."],
+            ["dataset directory", "passport"],
+            {"asset_integrity": "INVALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _directory_rename,
+        ),
+        ScenarioDefinition(
+            "ADV-024",
+            "Directory file replacement",
+            "A bound file is replaced after approval.",
+            ["Relative path remains unchanged."],
+            ["dataset directory", "passport"],
+            {"asset_integrity": "INVALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _directory_replacement,
+        ),
     ]
 
 
@@ -838,6 +912,97 @@ def _summary(results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _digest_json(value: Any) -> str:
+    encoded = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return f"sha256:{hashlib.sha256(encoded).hexdigest()}"
+
+
+def _git(*args: str) -> str:
+    completed = subprocess.run(
+        ["git", *args],
+        cwd=REPOSITORY_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return completed.stdout.strip()
+
+
+def _source_state() -> dict[str, Any]:
+    commit = _git("rev-parse", "HEAD")
+    status = _git("status", "--porcelain=v1", "--untracked-files=all")
+    diff = subprocess.run(
+        ["git", "diff", "--binary", "HEAD"],
+        cwd=REPOSITORY_ROOT,
+        check=True,
+        capture_output=True,
+    ).stdout
+    untracked: list[dict[str, str]] = []
+    for relative in _git("ls-files", "--others", "--exclude-standard").splitlines():
+        path = REPOSITORY_ROOT / relative
+        if path.is_file():
+            untracked.append(
+                {
+                    "path": relative.replace("\\", "/"),
+                    "digest": f"sha256:{hashlib.sha256(path.read_bytes()).hexdigest()}",
+                }
+            )
+    state_digest = hashlib.sha256(diff)
+    state_digest.update(
+        json.dumps(untracked, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    )
+    return {
+        "commit": commit,
+        "dirty": bool(status),
+        "status": status.splitlines(),
+        "source_state_digest": f"sha256:{state_digest.hexdigest()}",
+    }
+
+
+def _environment() -> dict[str, Any]:
+    distributions = sorted(
+        {
+            (dist.metadata.get("Name") or "unknown").lower(): dist.version
+            for dist in importlib.metadata.distributions()
+        }.items()
+    )
+    dependency_digest = _digest_json(distributions)
+
+    def version(name: str) -> str | None:
+        try:
+            return importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            return None
+
+    return {
+        "python": platform.python_version(),
+        "python_implementation": platform.python_implementation(),
+        "platform": platform.platform(),
+        "privacy_aware_version": version("privacy-aware"),
+        "great_generator_version": version("great-generator"),
+        "dependency_digest": dependency_digest,
+    }
+
+
+def _definition_digest(definitions: list[ScenarioDefinition]) -> str:
+    values = [
+        {
+            "scenario_id": item.scenario_id,
+            "name": item.name,
+            "threat_model": item.threat_model,
+            "preconditions": item.preconditions,
+            "input_artifacts": item.input_artifacts,
+            "expected_dimensions": item.expected_dimensions,
+            "expected_policy": item.expected_policy,
+            "expected_enforcement": item.expected_enforcement,
+            "limitations": item.limitations,
+            "handler": item.handler.__name__,
+        }
+        for item in definitions
+    ]
+    return _digest_json(values)
+
+
 def _readme_summary(payload: dict[str, Any]) -> str:
     metrics = payload["metrics"]
     lines = [
@@ -864,11 +1029,18 @@ def _readme_summary(payload: dict[str, Any]) -> str:
 
 
 def run_all(output: Path, *, readme: Path | None = None) -> dict[str, Any]:
+    definitions = _definitions()
+    provenance = {
+        "source": _source_state(),
+        "suite_definition_digest": _definition_digest(definitions),
+        "environment": _environment(),
+        "command": [sys.executable, *sys.argv],
+    }
     with tempfile.TemporaryDirectory(prefix="privacy-aware-scenarios-") as temp:
         work = Path(temp)
         base = _make_base(work / "base")
         results: list[dict[str, Any]] = []
-        for definition in _definitions():
+        for definition in definitions:
             context = _clone(base, work / definition.scenario_id.lower())
             observed = definition.handler(context)
             item = {
@@ -896,6 +1068,14 @@ def run_all(output: Path, *, readme: Path | None = None) -> dict[str, Any]:
             ),
             "scenarios": results,
             "metrics": _summary(results),
+            "provenance": provenance,
+        }
+        payload["provenance"]["raw_results_digest"] = _digest_json(results)
+        payload["provenance"]["execution_counts"] = {
+            "collected": len(results),
+            "passed": sum(item["passed"] for item in results),
+            "failed": sum(not item["passed"] for item in results),
+            "skipped": 0,
         }
         write_json(output, payload)
         if readme is not None:

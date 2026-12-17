@@ -17,3 +17,6 @@ protected `pypi` GitHub environment with PyPI Trusted Publishing.
 The workflow never publishes on push, pull request, or tag creation alone. PyPI API tokens are not
 used. Package signing/provenance establishes build origin and integrity; it does not certify the
 scientific or legal validity of passport evidence.
+
+Use the [initial release checklist](release-checklist.md) for the full go/no-go evidence and the
+[identity-clearance record](identity-clearance.md) before enabling any publishing input.

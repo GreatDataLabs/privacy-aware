@@ -37,7 +37,7 @@ closing the demonstrated time-of-check/time-of-use gap.
 privacy-aware gate enforce gate-artifacts/decision.json \
   --passport gate-artifacts/artificial-customers.privacy-passport.json \
   --policy examples/ci_gate/nonproduction-release.yaml \
-  --asset gate-artifacts/artificial-customers.csv \
+  --asset gate-artifacts/artificial-customers \
   --trust-store gate-artifacts/consumer-trust-store.json \
   --purpose software_testing \
   --destination nonproduction \
@@ -54,17 +54,29 @@ revocation data, a matching release context, and provenance evidence. `FAIL`, `I
 ```bash
 python -m pip install -e ".[great-generator]"
 python examples/ci_gate/produce.py --output gate-artifacts
+python examples/ci_gate/enroll.py \
+  --metadata gate-artifacts/producer-metadata.json \
+  --output gate-artifacts/consumer-trust-store.json \
+  --expected-issuer ci-artificial-data-producer
 python examples/ci_gate/consume.py \
   --metadata gate-artifacts/producer-metadata.json \
   --policy examples/ci_gate/nonproduction-release.yaml \
   --output gate-artifacts
-privacy-aware gate enforce gate-artifacts/decision.json --json
+privacy-aware gate enforce gate-artifacts/decision.json \
+  --passport gate-artifacts/artificial-customers.privacy-passport.json \
+  --asset gate-artifacts/artificial-customers \
+  --policy examples/ci_gate/nonproduction-release.yaml \
+  --trust-store gate-artifacts/consumer-trust-store.json \
+  --purpose software_testing --destination nonproduction \
+  --consumer-class engineering --json
 ```
 
-The producer creates an ephemeral test key under the output directory. The GitHub Actions artifact
-upload excludes it. Production adopters must use their own secret manager, immutable dataset
-locations, protected policies/trust stores, short decision validity, and platform-native deployment
-controls.
+The producer creates an ephemeral test key under the output directory. The separate enrollment step
+constructs the consumer-owned trust policy after checking the expected issuer and public-key ID.
+This is test key enrollment, not production identity proof. The GitHub Actions artifact upload
+excludes the private key. Production adopters must use an authenticated out-of-band enrollment
+process, their own secret manager, immutable dataset locations, protected policies/trust stores,
+short decision validity, and platform-native deployment controls.
 
 PrivacyAware emits an assurance decision; it does not grant catalog access, publish a table, or
 replace CI/CD authorization. The binding digest is an audit/comparison checksum rather than a signed

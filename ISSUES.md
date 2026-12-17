@@ -1,55 +1,110 @@
-# Prioritized implementation backlog
+# Consolidated release backlog
 
-This is a repository-local backlog, not a mirror of hosted GitHub issues. Completed items name the
-evidence that closed them; open items must not be described as shipped.
+This file is the source backlog. It does not imply that hosted GitHub issues exist. Priority labels
+are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `area:science`,
+`area:adoption`, `area:release`, and `area:interop`.
 
-## P0 — adoption and trust validation
+## Initial public release blockers
 
-- [x] Reproduce reviewed commit baseline on the current commit.
-- [x] Resolve the reported `asset_integrity=INVALID`, `signature_validity=MISSING` ambiguity. The
-  reviewed outcome came from an unsigned substitution fixture; a genuinely signed unchanged
-  passport retains a valid signature when only the local asset changes.
-- [x] Separate signature authenticity from current-passport binding and signed-assertion
-  applicability; add stable reason codes and regression cases.
-- [x] Exercise Great-Generator 0.1.8 schema and relational APIs through an optional producer bridge.
-- [x] Deliver a separate consumer, fail-closed CI gate, TOCTOU recheck, and required failure modes.
-- [x] Execute the controlled adversarial suite with a valid control and generated JSON results.
-- [x] Redesign the README around executable adoption value and actual integrations.
-- [ ] Apply and validate the prepared producer-hook patch in Great-Generator after explicit upstream
-  authorization and an installable PrivacyAware release are available. External action; not needed
-  for the working companion API.
-- [ ] Obtain independent external privacy-science, application-security, and enterprise-adopter
-  review. Maintainer self-review is documented but is not a substitute.
+### IR-01 — Independent assurance reviews
 
-## P1 — enterprise interoperability (start only after P0 review acceptance)
+- Priority/milestone: `priority:p0`, `initial-public-release`
+- Labels: `area:security`, `area:science`, `area:adoption`
+- Dependencies: stable release candidate commit and retained CI evidence
+- Acceptance criteria:
+  - independent privacy-science, application-security/cryptographic, and enterprise-adopter reviews;
+  - reviewer identity, scope, commit, methods, findings, and dispositions are public;
+  - no unresolved critical/high finding and every limitation is reflected in claims/docs.
 
-1. Genuine Databricks integration: immutable Delta version/table identity, privacy-safe tags,
-   permission/error handling, local fixtures, mocked SDK contract tests, and a clearly labeled live
-   credential test.
-2. OPA/Rego interoperability: normalized assurance input, four-outcome response contract, local
-   executable/endpoint adapters, stable reason codes, and fail-closed error tests.
-3. Privacy Evidence Lineage prototype: typed graph, conservative projection/filter/join rules,
-   `PRESERVED`/`INVALIDATED`/`UNKNOWN` outcomes, and counterexamples.
-4. Claim-specific invalidation and downstream impact analysis over the typed graph.
-5. Select one additional native adapter from verified adopter demand; do not add a logo-only
-   integration.
-6. Publish independently reproducible enterprise examples and conduct focused prior-art research.
+### IR-02 — Professional identity and trademark clearance
 
-## P2 — scientific and release maturity
+- Priority/milestone: `priority:p0`, `initial-public-release`
+- Labels: `area:release`
+- Dependencies: intended jurisdictions and goods/services selected
+- Acceptance criteria:
+  - counsel-reviewed federal/common-law/international clearance for exact and similar marks;
+  - approved distribution/import/domain names recorded and reserved;
+  - collision decision and fallback rename plan approved by a named maintainer.
 
-- Raise trust-critical branch coverage toward 95% without test-only abstractions.
-- Add latency, memory, artifact-size, and larger relational workload benchmarks.
-- Extend the NIST traceability matrix with implementation/test evidence and explicit non-coverage.
-- Prepare independent scientific review materials and a public review log.
-- Validate clean installs across Python 3.10–3.13, SBOM/provenance artifacts, and Trusted Publishing.
-- Complete package-name, domain, and trademark clearance; do not publish to production PyPI without
-  authorization.
-- Define pilot success measures: integration time, reproducibility, false acceptance/rejection,
-  unknown handling, and operator comprehension.
+### IR-03 — Raise trust-critical branch coverage to 95%
 
-## P3 — continuous assurance
+- Priority/milestone: `priority:p0`, `initial-public-release`
+- Labels: `area:security`, `area:release`
+- Dependencies: stable public API surface
+- Acceptance criteria:
+  - at least 95% branch coverage for signing, verification, policy, bundle parsing, decision
+    enforcement, and Great-Generator publication paths;
+  - rollback failure injection, malformed/oversized inputs, and cross-platform path cases included;
+  - no test-only bypasses in production code and coverage artifact retained by CI.
 
-- Evidence lifecycle events and bounded reassessment triggers.
-- Incremental policy/trust/evidence change impact analysis.
-- Historical decision tracking with retention and sensitive-metadata controls.
-- Additional enterprise platforms only after demonstrated demand.
+### IR-04 — Resolve or scope Anonymeter Python 3.13 incompatibility
+
+- Priority/milestone: `priority:p1`, `initial-public-release`
+- Labels: `area:science`, `area:interop`, `area:release`
+- Dependencies: upstream Anonymeter/NumPy support or supported-version policy decision
+- Acceptance criteria:
+  - actual dependency install and native boundary pass on every advertised native-adapter Python;
+  - otherwise package metadata and docs state the narrower supported range without ambiguity;
+  - no silent CI skip; the import-only boundary remains tested separately.
+
+## Private-alpha hardening
+
+### PA-01 — Consumer trust bootstrap profiles
+
+- Priority/milestone: `priority:p1`, `private-alpha`
+- Labels: `area:security`, `area:adoption`
+- Dependencies: pilot identity provider/key-management choice
+- Acceptance criteria: authenticated enrollment, rotation, revocation, audit ownership, and negative
+  substitution/replay cases for at least one pilot environment.
+
+### PA-02 — Evidence publication/redaction profile
+
+- Priority/milestone: `priority:p1`, `private-alpha`
+- Labels: `area:security`, `area:adoption`
+- Dependencies: pilot metadata classification
+- Acceptance criteria: public/restricted/withheld bundle behavior, deterministic redaction manifest,
+  and tests proving raw records/detected values are absent.
+
+### PA-03 — Representative performance budgets
+
+- Priority/milestone: `priority:p1`, `private-alpha`
+- Labels: `area:adoption`, `area:release`
+- Dependencies: pilot workload sizes and hardware class
+- Acceptance criteria: reviewed latency/memory/artifact-size budgets, three-run evidence, regression
+  thresholds, and documented scaling limits for large directory assets.
+
+## Later interoperability (blocked on mandatory release gates)
+
+### IN-01 — Genuine Databricks immutable-snapshot adapter
+
+- Priority/milestone: `priority:p2`, `enterprise-interop`
+- Labels: `area:interop`
+- Dependencies: IR-01 through IR-04 and authorized test workspace
+- Acceptance criteria: immutable Delta/table identity, privacy-safe tags, permission/error tests,
+  mocked SDK contracts, and a clearly labeled live credential run.
+
+### IN-02 — OPA/Rego policy interoperability
+
+- Priority/milestone: `priority:p2`, `enterprise-interop`
+- Labels: `area:interop`, `area:security`
+- Dependencies: stable normalized assurance input and IR-01 through IR-04
+- Acceptance criteria: local executable/endpoint adapters, four-outcome contract, stable reason codes,
+  timeout/malformed-response tests, and fail-closed behavior.
+
+### IN-03 — Typed Privacy Evidence Lineage prototype
+
+- Priority/milestone: `priority:p2`, `enterprise-interop`
+- Labels: `area:science`, `area:interop`
+- Dependencies: independent science review and adopter transformation inventory
+- Acceptance criteria: typed graph, conservative projection/filter/join rules,
+  `PRESERVED`/`INVALIDATED`/`UNKNOWN`, counterexamples, and downstream impact analysis.
+
+## Continuous assurance
+
+### CA-01 — Evidence lifecycle and reassessment events
+
+- Priority/milestone: `priority:p3`, `continuous-assurance`
+- Labels: `area:security`, `area:interop`
+- Dependencies: stable evidence lineage and retention policy
+- Acceptance criteria: bounded triggers for evidence expiry/revocation/policy/trust changes,
+  incremental impact analysis, historical decisions, and sensitive-metadata retention controls.

@@ -37,6 +37,47 @@ def test_directory_manifest_is_stable_and_sorted(tmp_path: Path) -> None:
     assert [item.path for item in first.artifacts] == ["a.csv", "z.csv"]
 
 
+def test_directory_manifest_detects_add_delete_rename_and_replacement(tmp_path: Path) -> None:
+    directory = tmp_path / "dataset"
+    directory.mkdir()
+    first_file = directory / "first.csv"
+    first_file.write_text("id\n1\n", encoding="utf-8")
+
+    def digest() -> str:
+        return inspect_dataset(directory).fingerprints[0].digest
+
+    initial = digest()
+    added_file = directory / "added.csv"
+    added_file.write_text("id\n2\n", encoding="utf-8")
+    added = digest()
+    added_file.unlink()
+    deleted = digest()
+    first_file.rename(directory / "renamed.csv")
+    renamed = digest()
+    (directory / "renamed.csv").write_text("id\n9\n", encoding="utf-8")
+    replaced = digest()
+
+    assert initial != added
+    assert deleted == initial
+    assert renamed != initial
+    assert replaced != renamed
+
+
+def test_directory_manifest_rejects_symlink_entries(tmp_path: Path) -> None:
+    directory = tmp_path / "dataset"
+    directory.mkdir()
+    outside = tmp_path / "outside.csv"
+    outside.write_text("id\n1\n", encoding="utf-8")
+    link = directory / "linked.csv"
+    try:
+        link.symlink_to(outside)
+    except OSError:
+        pytest.skip("creating symlinks is not permitted on this Windows host")
+
+    with pytest.raises(FingerprintError, match="symlinks are not supported"):
+        inspect_dataset(directory)
+
+
 def test_duplicate_csv_columns_are_rejected(tmp_path: Path) -> None:
     path = tmp_path / "duplicate.csv"
     path.write_text("id,id\n1,2\n", encoding="utf-8")

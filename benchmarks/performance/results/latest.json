@@ -1,0 +1,43 @@
+{
+  "suite": "PrivacyAware CPU performance workloads",
+  "suite_version": "1.0",
+  "environment": {
+    "python": "3.13.13",
+    "implementation": "CPython",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "parameters": {
+    "rows": 10000,
+    "directory_files": 100,
+    "repetitions": 3
+  },
+  "artifact_sizes": {
+    "dataset_bytes": 227819,
+    "directory_bytes": 2490,
+    "passport_bytes": 2313
+  },
+  "workloads": {
+    "file_fingerprint": {
+      "repetitions": 3,
+      "median_seconds": 0.018229699693620205,
+      "min_seconds": 0.01709449989721179,
+      "max_seconds": 0.018252099864184856,
+      "peak_traced_memory_bytes": 1286377
+    },
+    "directory_fingerprint": {
+      "repetitions": 3,
+      "median_seconds": 0.11712600011378527,
+      "min_seconds": 0.10838939994573593,
+      "max_seconds": 0.12715870002284646,
+      "peak_traced_memory_bytes": 1118265
+    },
+    "verify_and_policy": {
+      "repetitions": 3,
+      "median_seconds": 0.03849700000137091,
+      "min_seconds": 0.03811499988660216,
+      "max_seconds": 0.043508400209248066,
+      "peak_traced_memory_bytes": 1316623
+    }
+  },
+  "interpretation": "Local wall-clock and Python-traced memory measurements; not a cross-host SLA or scientific privacy result. Run on the target deployment hardware before sizing."
+}

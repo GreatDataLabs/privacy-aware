@@ -30,6 +30,12 @@ jobs:
       - run: python -m pip install -e ".[great-generator]"
       - name: Produce artificial release artifacts
         run: python examples/ci_gate/produce.py --output gate-artifacts
+      - name: Enroll producer key in consumer-owned trust policy
+        run: >-
+          python examples/ci_gate/enroll.py
+          --metadata gate-artifacts/producer-metadata.json
+          --output gate-artifacts/consumer-trust-store.json
+          --expected-issuer ci-artificial-data-producer
       - name: Independently verify and decide
         run: >-
           python examples/ci_gate/consume.py
@@ -37,13 +43,23 @@ jobs:
           --policy examples/ci_gate/nonproduction-release.yaml
           --output gate-artifacts
       - name: Enforce fail-closed decision
-        run: privacy-aware gate enforce gate-artifacts/decision.json --json
+        run: >-
+          privacy-aware gate enforce gate-artifacts/decision.json
+          --passport gate-artifacts/artificial-customers.privacy-passport.json
+          --policy examples/ci_gate/nonproduction-release.yaml
+          --asset gate-artifacts/artificial-customers
+          --trust-store gate-artifacts/consumer-trust-store.json
+          --purpose software_testing
+          --destination nonproduction
+          --consumer-class engineering
+          --json
       - uses: actions/upload-artifact@v4
         with:
           name: privacy-gate-artifacts
           path: |
             gate-artifacts/*.csv
             gate-artifacts/*.json
+            gate-artifacts/artificial-customers/**/*.csv
           if-no-files-found: error
 
   protected-release:
@@ -64,11 +80,11 @@ jobs:
           privacy-aware gate enforce gate-artifacts/decision.json
           --passport gate-artifacts/artificial-customers.privacy-passport.json
           --policy examples/ci_gate/nonproduction-release.yaml
-          --asset gate-artifacts/artificial-customers.csv
+          --asset gate-artifacts/artificial-customers
           --trust-store gate-artifacts/consumer-trust-store.json
           --purpose software_testing
           --destination nonproduction
           --consumer-class engineering
           --json
       - name: Protected nonproduction release
-        run: cp gate-artifacts/artificial-customers.csv released-artificial-customers.csv
+        run: cp -R gate-artifacts/artificial-customers released-artificial-customers

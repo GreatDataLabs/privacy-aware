@@ -1,7 +1,19 @@
 # Microsoft Presidio summary adapter
 
-The adapter consumes a deliberately aggregate JSON summary. It does not run Presidio and must not
-receive source text or individual detection snippets.
+The default adapter consumes a deliberately aggregate JSON summary. A separate optional command
+runs actual Presidio built-in recognizers and writes that same safe aggregate profile.
+
+```bash
+python -m pip install "privacy-aware[presidio]"
+privacy-aware evidence presidio-scan \
+  --dataset artificial-customers.csv \
+  --scope "public artificial customer dataset; all fields" \
+  --output presidio-summary.json
+```
+
+The native path executes Presidio's `EmailRecognizer` and `PhoneRecognizer` without copying source
+text, matched values, snippets, column names, or row identifiers to the report. It is classification
+evidence, not a disclosure-risk evaluation or proof of anonymity.
 
 Required fields:
 

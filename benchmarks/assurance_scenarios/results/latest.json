@@ -1,7 +1,7 @@
 {
   "suite": "PrivacyAware controlled assurance scenarios",
   "suite_version": "1.0",
-  "executed_at": "2026-12-16T14:28:26.712083+00:00",
+  "executed_at": "2026-12-17T04:07:20.331518+00:00",
   "threat_model": "Controlled local artifact, evidence, signature, trust, context, policy, metadata, and bundle manipulations against artificial data. Results do not establish security against attacks outside these explicit scenarios.",
   "scenarios": [
     {
@@ -846,13 +846,173 @@
       "limitations": [
         "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
       ]
+    },
+    {
+      "scenario_id": "ADV-021",
+      "name": "Destination reuse",
+      "threat_model": "A nonproduction approval is presented for a production destination.",
+      "preconditions": [
+        "Asset and signed passport are unchanged."
+      ],
+      "input_artifacts": [
+        "passport",
+        "release request"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "VALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-022",
+      "name": "Directory file addition",
+      "threat_model": "A new file is inserted into an approved directory asset.",
+      "preconditions": [
+        "The signed directory manifest remains unchanged."
+      ],
+      "input_artifacts": [
+        "dataset directory",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "INVALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-023",
+      "name": "Directory file rename",
+      "threat_model": "A bound file is renamed after approval.",
+      "preconditions": [
+        "File bytes are otherwise unchanged."
+      ],
+      "input_artifacts": [
+        "dataset directory",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "INVALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-024",
+      "name": "Directory file replacement",
+      "threat_model": "A bound file is replaced after approval.",
+      "preconditions": [
+        "Relative path remains unchanged."
+      ],
+      "input_artifacts": [
+        "dataset directory",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "asset_integrity": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "INVALID",
+          "evidence_integrity": "VALID",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
     }
   ],
   "metrics": {
-    "scenario_count": 21,
-    "controlled_threat_count": 20,
+    "scenario_count": 25,
+    "controlled_threat_count": 24,
     "valid_control_count": 1,
-    "passed_count": 21,
+    "passed_count": 25,
     "controlled_threat_detection_rate": 1.0,
     "false_acceptance_rate": 0.0,
     "false_rejection_rate": 0.0,
@@ -860,5 +1020,79 @@
     "unknown_handling_correct": true,
     "release_context_enforcement_correct": true,
     "evidence_invalidation_correct": true
+  },
+  "provenance": {
+    "source": {
+      "commit": "874c14e5502f8d3758c13c5cbb519c62c892d866",
+      "dirty": true,
+      "status": [
+        "M .github/workflows/ci.yml",
+        " M .github/workflows/privacy-release-gate.yml",
+        " M .github/workflows/release.yml",
+        " M CHANGELOG.md",
+        " M IMPLEMENTATION_STATUS.md",
+        " M ISSUES.md",
+        " M README.md",
+        " M benchmarks/assurance_scenarios/README.md",
+        " M benchmarks/assurance_scenarios/results/latest.json",
+        " M benchmarks/assurance_scenarios/runner.py",
+        " M docs/enterprise/release-gates.md",
+        " M docs/integrations/anonymeter.md",
+        " M docs/integrations/presidio.md",
+        " M docs/maintainers/releasing.md",
+        " M docs/research/nist-alignment.md",
+        " M examples/ci_gate/consume.py",
+        " M examples/ci_gate/produce.py",
+        " M examples/great_generator_end_to_end.py",
+        " M mkdocs.yml",
+        " M pyproject.toml",
+        " M src/privacy_aware/adapters/anonymeter.py",
+        " M src/privacy_aware/adapters/presidio.py",
+        " M src/privacy_aware/cli/app.py",
+        " M src/privacy_aware/integrations/great_generator.py",
+        " M tests/integration/test_assurance_scenarios.py",
+        " M tests/integration/test_great_generator.py",
+        " M tests/integration/test_release_gate.py",
+        " M tests/unit/test_fingerprints.py",
+        "?? benchmarks/performance/README.md",
+        "?? benchmarks/performance/__init__.py",
+        "?? benchmarks/performance/results/latest.json",
+        "?? benchmarks/performance/runner.py",
+        "?? docs/maintainers/identity-clearance.md",
+        "?? docs/maintainers/release-checklist.md",
+        "?? docs/reports/initial-release-stabilization.md",
+        "?? docs/tutorials/existing-datasets.md",
+        "?? examples/ci_gate/enroll.py",
+        "?? scripts/create_issues.sh",
+        "?? tests/integration/test_anonymeter_native.py",
+        "?? tests/integration/test_performance_benchmark.py",
+        "?? tests/integration/test_presidio_native.py"
+      ],
+      "source_state_digest": "sha256:d94bda7cce1d04fb14944b428acbfbdcc53f4e56149baf2b67507bdd7aa3cec8"
+    },
+    "suite_definition_digest": "sha256:4ed01f53fd97d16e07277138498a317a9670e6eaa00ca32cbc50ee7108fea455",
+    "environment": {
+      "python": "3.13.13",
+      "python_implementation": "CPython",
+      "platform": "Windows-11-10.0.26200-SP0",
+      "privacy_aware_version": "0.1.0a1",
+      "great_generator_version": "0.1.8",
+      "dependency_digest": "sha256:9835401e7e6f90c89ce0e457781866246cf73167bb9184ecca49d8d2c9ce96aa"
+    },
+    "command": [
+      "C:\\Users\\ravik\\.codex\\visualizations\\2026\\12\\15\\01a27759-3ac9-7803-8c59-375a7e4a7cbe\\privacy-aware-release-baseline\\Scripts\\python.exe",
+      "C:\\Users\\ravik\\OneDrive\\Documents\\New project 4\\privacy-aware\\benchmarks\\assurance_scenarios\\runner.py",
+      "--output",
+      "benchmarks\\assurance_scenarios\\results\\latest.json",
+      "--readme",
+      "benchmarks\\assurance_scenarios\\README.md"
+    ],
+    "raw_results_digest": "sha256:f82e97212f397fc687fffde681e2e5f08fdf7d08aace4d44859b5acc66acc772",
+    "execution_counts": {
+      "collected": 25,
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0
+    }
   }
 }

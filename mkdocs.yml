@@ -20,12 +20,16 @@ nav:
       - Great-Generator: integrations/great-generator.md
   - Enterprise release gates: enterprise/release-gates.md
   - Tutorials:
+      - Existing datasets: tutorials/existing-datasets.md
       - Trust stores: tutorials/trust-stores.md
       - Policies: tutorials/policies.md
   - Maintainers:
       - Releasing: maintainers/releasing.md
+      - Release checklist: maintainers/release-checklist.md
+      - Identity clearance: maintainers/identity-clearance.md
   - Reports:
       - Phase 1–2 milestone: reports/milestone-0.1.md
+      - Initial-release stabilization: reports/initial-release-stabilization.md
   - Research:
       - Problem validation: research/problem-validation.md
       - Competitive landscape: research/competitive-landscape.md

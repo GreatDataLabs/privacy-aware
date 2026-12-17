@@ -45,6 +45,7 @@ dependencies = [
 [project.optional-dependencies]
 parquet = ["pyarrow>=15"]
 anonymeter = ["anonymeter>=1.0,<2"]
+presidio = ["presidio-analyzer>=2.2.366,<3"]
 great-generator = ["great-generator==0.1.8"]
 dev = [
   "build>=1.2",
@@ -118,6 +119,7 @@ ignore = ["E501", "S101"]
 "src/privacy_aware/cli/app.py" = ["B008"]
 "src/privacy_aware/formats.py" = ["S506"]
 "src/privacy_aware/models.py" = ["S105"]
+"benchmarks/assurance_scenarios/runner.py" = ["S603", "S607"]
 
 [tool.mypy]
 python_version = "3.10"
@@ -126,7 +128,18 @@ plugins = ["pydantic.mypy"]
 packages = ["privacy_aware"]
 
 [[tool.mypy.overrides]]
-module = ["great_generator", "great_generator.*", "pyarrow", "pyarrow.*"]
+module = [
+  "anonymeter",
+  "anonymeter.*",
+  "great_generator",
+  "great_generator.*",
+  "pandas",
+  "pandas.*",
+  "presidio_analyzer",
+  "presidio_analyzer.*",
+  "pyarrow",
+  "pyarrow.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -21,9 +21,9 @@ and limitations in the JSON artifact.
 ## Latest executed result
 
 <!-- generated-results:start -->
-Last executed: 2026-12-16T14:28:26.712083+00:00
+Last executed: 2026-12-17T04:07:20.331518+00:00
 
-- Scenarios passed: 21/21
+- Scenarios passed: 25/25
 - Controlled threat detection rate: 100.0%
 - False acceptance rate: 0.0%
 - False rejection rate: 0.0%
@@ -52,4 +52,8 @@ Last executed: 2026-12-16T14:28:26.712083+00:00
 | ADV-018 | Unsupported transformation | PASS | FAIL | BLOCK |
 | ADV-019 | Metadata leakage | PASS | ERROR | BLOCK |
 | ADV-020 | Unsafe bundle input | PASS | ERROR | BLOCK |
+| ADV-021 | Destination reuse | PASS | FAIL | BLOCK |
+| ADV-022 | Directory file addition | PASS | FAIL | BLOCK |
+| ADV-023 | Directory file rename | PASS | FAIL | BLOCK |
+| ADV-024 | Directory file replacement | PASS | FAIL | BLOCK |
 <!-- generated-results:end -->

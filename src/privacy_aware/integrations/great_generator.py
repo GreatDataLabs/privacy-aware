@@ -8,9 +8,11 @@ signing occurs only when the caller supplies a ``SigningConfig``.
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
+import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -151,10 +153,9 @@ def _prepare_table_export(path: Path, *, output_dir: Path, overwrite: bool) -> N
         raise ValidationError(f"Refusing to overwrite output outside {output_dir}: {path}") from exc
     if not overwrite:
         raise ValidationError(f"Generated dataset already exists: {path}")
-    if path.is_dir():
-        shutil.rmtree(path)
-    else:
-        path.unlink()
+    # Live destinations are never removed here. Producer entry points always export into an
+    # isolated staging directory and publish the complete result only after finalization.
+    raise ValidationError(f"Staging destination unexpectedly exists: {path}")
 
 
 def _export_generated_data(
@@ -176,7 +177,7 @@ def _export_generated_data(
             format=config.output_format,
             overwrite=config.overwrite,
         )
-        return Path(locations[0]) if table_name is not None else output_path
+        return output_path if output_path.is_dir() else Path(locations[0])
 
     if export_data is None:  # pragma: no cover - guarded by _great_generator
         raise ImportError("Great-Generator export API is unavailable")
@@ -196,7 +197,7 @@ def _export_generated_data(
     exported = output_path / table_name / f"{table_name}.{suffix}"
     if not exported.is_file():
         raise ValidationError(f"Great-Generator did not create expected output: {exported}")
-    return exported
+    return output_path
 
 
 def _jsonable(value: Any) -> Any:
@@ -233,6 +234,132 @@ def _prepare_output(config: GreatGeneratorPrivacyConfig) -> Path:
         raise ValidationError(f"Output path is not a directory: {output_dir}")
     output_dir.mkdir(parents=True, exist_ok=True)
     return output_dir
+
+
+def _remove_path(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+    elif path.exists() or path.is_symlink():
+        path.unlink()
+
+
+def _known_destination_paths(config: GreatGeneratorPrivacyConfig) -> list[Path]:
+    """Return every destination name known before Great-Generator runs."""
+
+    output_dir = Path(config.output_dir)
+    names = {
+        config.dataset_name,
+        f"{config.dataset_name}.csv",
+        f"{config.dataset_name}.jsonl",
+        f"{config.dataset_name}.parquet",
+        f"{config.dataset_name}.generation-manifest.json",
+        f"{config.dataset_name}.privacy-passport.json",
+        *(Path(item.path).name for item in config.evidence),
+    }
+    return [output_dir / name for name in sorted(names)]
+
+
+class _DestinationLock:
+    """A fail-fast cross-process publication lock for one dataset name."""
+
+    def __init__(self, output_dir: Path, dataset_name: str) -> None:
+        self.path = output_dir / f".{dataset_name}.privacy-aware.lock"
+        self._fd: int | None = None
+
+    def __enter__(self) -> None:
+        try:
+            self._fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            os.write(self._fd, str(os.getpid()).encode("ascii"))
+        except FileExistsError as exc:
+            raise ValidationError(
+                f"Another producer is already publishing dataset {self.path.name}"
+            ) from exc
+
+    def __exit__(self, *_: object) -> None:
+        if self._fd is not None:
+            os.close(self._fd)
+            self._fd = None
+        self.path.unlink(missing_ok=True)
+
+
+def _preflight_destination(config: GreatGeneratorPrivacyConfig) -> None:
+    if config.overwrite:
+        return
+    collisions = [path for path in _known_destination_paths(config) if path.exists()]
+    if collisions:
+        names = ", ".join(path.name for path in collisions)
+        raise ValidationError(f"Refusing to overwrite existing release artifacts: {names}")
+
+
+def _publish_staged(
+    staged: GreatGeneratorResult,
+    *,
+    stage_root: Path,
+    config: GreatGeneratorPrivacyConfig,
+) -> GreatGeneratorResult:
+    """Publish all staged children with backup-and-rollback replacement semantics."""
+
+    output_dir = Path(config.output_dir)
+    staged_children = sorted(stage_root.iterdir(), key=lambda path: path.name)
+    if not staged_children:
+        raise ValidationError("Great-Generator staging produced no release artifacts")
+
+    final_paths = [output_dir / child.name for child in staged_children]
+    collisions = [path for path in final_paths if path.exists() or path.is_symlink()]
+    if collisions and not config.overwrite:
+        names = ", ".join(path.name for path in collisions)
+        raise ValidationError(f"Refusing to overwrite existing release artifacts: {names}")
+
+    backup_root = Path(tempfile.mkdtemp(prefix=".pb-", dir=output_dir.parent))
+    backed_up: list[tuple[Path, Path]] = []
+    published: list[Path] = []
+    try:
+        for final_path in collisions:
+            backup_path = backup_root / final_path.name
+            final_path.replace(backup_path)
+            backed_up.append((backup_path, final_path))
+        for child, final_path in zip(staged_children, final_paths, strict=True):
+            child.replace(final_path)
+            published.append(final_path)
+    except BaseException:
+        for path in reversed(published):
+            _remove_path(path)
+        for backup_path, final_path in reversed(backed_up):
+            backup_path.replace(final_path)
+        raise
+    finally:
+        shutil.rmtree(backup_root, ignore_errors=True)
+
+    def published_path(staged_path: Path) -> Path:
+        return output_dir / staged_path.relative_to(stage_root)
+
+    return GreatGeneratorResult(
+        data=staged.data,
+        dataset_path=published_path(staged.dataset_path),
+        passport_path=published_path(staged.passport_path),
+        generation_manifest_path=published_path(staged.generation_manifest_path),
+        passport=staged.passport,
+    )
+
+
+def _run_staged(
+    config: GreatGeneratorPrivacyConfig,
+    operation: Any,
+) -> GreatGeneratorResult:
+    """Run a producer operation off to the side and publish only a complete result."""
+
+    output_dir = _prepare_output(config)
+    with _DestinationLock(output_dir, config.dataset_name):
+        _preflight_destination(config)
+        # A sibling keeps Windows paths no longer than the live destination while preserving
+        # same-volume rename semantics.
+        stage_root = Path(tempfile.mkdtemp(prefix=".ps-", dir=output_dir.parent))
+        staged_config = replace(config, output_dir=stage_root, overwrite=False)
+        try:
+            staged = operation(staged_config)
+            return _publish_staged(staged, stage_root=stage_root, config=config)
+        finally:
+            shutil.rmtree(stage_root, ignore_errors=True)
 
 
 def _copy_and_attach_evidence(
@@ -406,38 +533,43 @@ def generate_from_schema_with_passport(
     """Generate one real Great-Generator dataset and an opt-in PrivacyPassport."""
 
     generate_from_schema, _, export_dataset, export_data, generator_version = _great_generator()
-    _prepare_output(privacy_config)
-    data = generate_from_schema(
-        schema,
-        rows=rows,
-        seed=seed,
-        table_name=table_name,
-        **generation_options,
-    )
-    if isinstance(data, tuple):
-        raise ValidationError("return_report=True is not supported by this producer integration")
-    dataset_path = _export_generated_data(
-        data,
-        config=privacy_config,
-        export_dataset=export_dataset,
-        export_data=export_data,
-        table_name=table_name,
-    )
-    return _finalize(
-        data=data,
-        dataset_path=dataset_path,
-        tables={table_name: data},
-        config=privacy_config,
-        generator_version=generator_version,
-        generation_configuration={
-            "workflow": "generate_from_schema",
-            "schema": schema,
-            "rows": rows,
-            "seed": seed,
-            "table_name": table_name,
-            "options": generation_options,
-        },
-    )
+
+    def operation(staged_config: GreatGeneratorPrivacyConfig) -> GreatGeneratorResult:
+        data = generate_from_schema(
+            schema,
+            rows=rows,
+            seed=seed,
+            table_name=table_name,
+            **generation_options,
+        )
+        if isinstance(data, tuple):
+            raise ValidationError(
+                "return_report=True is not supported by this producer integration"
+            )
+        dataset_path = _export_generated_data(
+            data,
+            config=staged_config,
+            export_dataset=export_dataset,
+            export_data=export_data,
+            table_name=table_name,
+        )
+        return _finalize(
+            data=data,
+            dataset_path=dataset_path,
+            tables={table_name: data},
+            config=staged_config,
+            generator_version=generator_version,
+            generation_configuration={
+                "workflow": "generate_from_schema",
+                "schema": schema,
+                "rows": rows,
+                "seed": seed,
+                "table_name": table_name,
+                "options": generation_options,
+            },
+        )
+
+    return _run_staged(privacy_config, operation)
 
 
 def generate_relational_with_passport(
@@ -452,33 +584,36 @@ def generate_relational_with_passport(
     """Generate related tables through Great-Generator and passport the directory."""
 
     _, generate_relational, export_dataset, export_data, generator_version = _great_generator()
-    _prepare_output(privacy_config)
-    data = generate_relational(
-        tables,
-        rows=rows,
-        relationships=relationships,
-        seed=seed,
-        **generation_options,
-    )
-    dataset_path = _export_generated_data(
-        data,
-        config=privacy_config,
-        export_dataset=export_dataset,
-        export_data=export_data,
-        table_name=None,
-    )
-    return _finalize(
-        data=data,
-        dataset_path=dataset_path,
-        tables=data,
-        config=privacy_config,
-        generator_version=generator_version,
-        generation_configuration={
-            "workflow": "generate_relational",
-            "tables": tables,
-            "rows": rows,
-            "relationships": relationships,
-            "seed": seed,
-            "options": generation_options,
-        },
-    )
+
+    def operation(staged_config: GreatGeneratorPrivacyConfig) -> GreatGeneratorResult:
+        data = generate_relational(
+            tables,
+            rows=rows,
+            relationships=relationships,
+            seed=seed,
+            **generation_options,
+        )
+        dataset_path = _export_generated_data(
+            data,
+            config=staged_config,
+            export_dataset=export_dataset,
+            export_data=export_data,
+            table_name=None,
+        )
+        return _finalize(
+            data=data,
+            dataset_path=dataset_path,
+            tables=data,
+            config=staged_config,
+            generator_version=generator_version,
+            generation_configuration={
+                "workflow": "generate_relational",
+                "tables": tables,
+                "rows": rows,
+                "relationships": relationships,
+                "seed": seed,
+                "options": generation_options,
+            },
+        )
+
+    return _run_staged(privacy_config, operation)

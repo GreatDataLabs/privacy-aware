@@ -1,17 +1,18 @@
 # NIST traceability and limitations
 
 PrivacyAware is not NIST-approved and this matrix is not a compliance assessment. It records design
-traceability to public NIST guidance reviewed on 2026-12-15.
+traceability to public NIST guidance rechecked on 2026-12-16. NIST finalized Privacy Framework 1.1
+on 2026-12-08; AI RMF 1.0 remains the final framework while NIST develops a revision.
 
-| NIST source | Relevant concept | PrivacyAware implementation | Limitation |
+| NIST source | Relevant concept | Implementation and executable evidence | Explicit non-coverage |
 |---|---|---|---|
-| Privacy Framework 1.1 | Identify-P, Govern-P, Control-P, Communicate-P, Protect-P outcomes | Asset/context identity, governance references, typed controls, portable reports, integrity checks | Does not implement or certify the complete framework profile |
-| Privacy Engineering Program | Predictability, manageability, disassociability objectives | Explicit intended purpose and consumer; revocation/expiry; separate de-identification and PET evidence | Objectives are design lenses, not scores or guaranteed outcomes |
-| SP 800-188 | Managed de-identification process, release model, risk, and re-identification considerations | Evidence categories for identifier removal, pseudonymization, anonymization, masking, and disclosure-risk assessment | Does not perform a complete de-identification process or legal determination |
-| SP 800-226 | Evaluate DP definition, privacy unit, neighbor relation, contribution bounds, mechanisms, accounting, implementation, and deployment | Formal DP claim model records these fields and preserves independent-review status | Does not re-run an accountant or verify a mathematical proof |
-| Privacy-Enhancing Technologies Testbeds | Evaluation, interoperability, and realistic PET testing | Adapter and benchmark direction; evidence artifacts retain evaluator versions and limitations | No claim of participation or endorsement; broader interoperability tests remain planned |
-| AI RMF 1.0 | Govern, Map, Measure, and Manage AI risks | Purpose-bound AI dataset gates and auditable decisions can support governance inputs | PrivacyAware covers privacy evidence for data assets, not the complete AI RMF |
-| Generative AI Profile (NIST AI 600-1) | Profiled generative-AI risks and risk-management actions | Planned RAG/training dataset assurance and present contextual data evidence | Does not assess models, prompts, outputs, or all generative-AI risks |
+| Privacy Framework 1.1 | Identify-P, Govern-P, Control-P, Communicate-P, Protect-P outcomes | Asset/context identity, consumer policy, reports, and integrity checks; `tests/integration/test_release_gate.py` exercises a purpose/destination/consumer-bound gate | Does not implement, score, certify, or claim achievement of a complete PF Profile |
+| Privacy Engineering Program | Predictability, manageability, disassociability objectives | Typed intended use and consumer; expiry/revocation; distinct privacy-technique evidence; verification dimensions in `tests/unit/test_verification_extended.py` | Objectives are design lenses, not measured scores or guaranteed outcomes |
+| SP 800-188 | Managed de-identification process, release model, disclosure risk, and re-identification considerations | Native Anonymeter boundary and disclosure-risk evidence model; `tests/integration/test_anonymeter_native.py` executes the tool on artificial data | Does not perform a complete agency de-identification program, Disclosure Review Board process, or legal determination |
+| SP 800-226 | DP definition, privacy unit, neighbor relation, contribution bounds, mechanisms, accounting, implementation, and deployment | Formal DP claim fields and independent-review status are validated in model and policy tests | Does not execute a DP mechanism, re-run an accountant, or verify a mathematical proof |
+| Privacy-Enhancing Technologies Testbeds | Evaluation, interoperability, and realistic PET testing | Versioned adapters and commit-bound assurance/performance harnesses retain tool versions, configurations, and limitations | No claim of NIST testbed participation, evaluation, recommendation, or endorsement |
+| AI RMF 1.0 | Govern, Map, Measure, and Manage AI risks | Purpose-bound data/AI asset gates and auditable decisions can serve as governance inputs | Does not assess an AI system or implement the complete AI RMF; NIST is revising AI RMF 1.0 |
+| Generative AI Profile (NIST AI 600-1) | Profiled generative-AI risks and risk-management actions | Contextual evidence can be attached to RAG/training dataset assets | Does not assess models, prompts, outputs, or all generative-AI risks |
 
 ## Verification dimensions and privacy engineering objectives
 
@@ -29,8 +30,8 @@ traceability to public NIST guidance reviewed on 2026-12-15.
 3. A consumer policy pass is limited to the declared asset version, context, policy, trust store,
    evidence, and evaluation time.
 4. Jurisdictional and regulatory conclusions require qualified human review.
-5. The attachment described Privacy Framework 1.1 as finalized on 2026-12-08; downstream references
-   should cite the official NIST final publication rather than earlier drafts.
+5. Traceability is a maintainer interpretation. Independent reviewers should verify both the mapping
+   and implementation effectiveness against the official publications.
 
 ## Primary sources
 

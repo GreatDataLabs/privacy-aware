@@ -8,6 +8,9 @@ from pathlib import Path
 import pytest
 
 from privacy_aware import evaluate_release, verify
+from privacy_aware.errors import ValidationError
+from privacy_aware.fingerprints import inspect_asset
+from privacy_aware.integrations import great_generator as integration
 from privacy_aware.integrations.great_generator import (
     EvidenceInput,
     GreatGeneratorPrivacyConfig,
@@ -168,7 +171,7 @@ def test_modified_dataset_and_unauthorized_purpose_are_blocked(
     current_store = trust_store.model_copy(
         update={"revocation_checked_at": NOW, "revocation_max_age_days": 1}
     )
-    result.dataset_path.write_text(
+    next(result.dataset_path.rglob("*.csv")).write_text(
         "customer_id,email\n999,changed@example.test\n", encoding="utf-8"
     )
     verification = verify(
@@ -236,7 +239,7 @@ def test_empirical_evidence_and_insufficient_evidence_are_explicit(
     assert decision.status == PolicyStatus.FAIL
 
 
-def test_preexisting_identical_evidence_is_still_attached(
+def test_preexisting_evidence_requires_explicit_overwrite(
     tmp_path: Path,
     anonymeter_report: Path,
 ) -> None:
@@ -244,17 +247,16 @@ def test_preexisting_identical_evidence_is_still_attached(
     output.mkdir()
     shutil.copy2(anonymeter_report, output / anonymeter_report.name)
 
-    result = generate_from_schema_with_passport(
-        "customer_id int, email string",
-        rows=3,
-        seed=13,
-        privacy_config=_config(
-            output,
-            evidence=[EvidenceInput(anonymeter_report, "anonymeter")],
-        ),
-    )
-
-    assert len(result.passport.document.evidence) == 2
+    with pytest.raises(ValidationError, match="Refusing to overwrite"):
+        generate_from_schema_with_passport(
+            "customer_id int, email string",
+            rows=3,
+            seed=13,
+            privacy_config=_config(
+                output,
+                evidence=[EvidenceInput(anonymeter_report, "anonymeter")],
+            ),
+        )
 
 
 def test_real_package_relational_workflow_passports_directory(tmp_path: Path) -> None:
@@ -286,3 +288,83 @@ def test_real_package_relational_workflow_passports_directory(tmp_path: Path) ->
     )
     assert verification.asset_integrity.status == CheckStatus.VALID
     assert verification.evidence_integrity.status == CheckStatus.VALID
+
+
+def test_overwrite_replaces_complete_release_without_stale_files(tmp_path: Path) -> None:
+    output = tmp_path / "overwrite"
+    unrelated = output / "keep.txt"
+    output.mkdir()
+    unrelated.write_text("preserve me", encoding="utf-8")
+    first = generate_relational_with_passport(
+        {
+            "customers": {"schema": "customer_id int primary key", "rows": 3},
+            "orders": {"schema": "order_id int primary key", "rows": 4},
+        },
+        seed=31,
+        privacy_config=_config(output, dataset_name="release"),
+    )
+    assert any(path.name == "orders.csv" for path in first.dataset_path.rglob("*.csv"))
+
+    second = generate_relational_with_passport(
+        {"customers": {"schema": "customer_id int primary key", "rows": 2}},
+        seed=32,
+        privacy_config=_config(output, dataset_name="release", overwrite=True),
+    )
+
+    assert unrelated.read_text(encoding="utf-8") == "preserve me"
+    assert not any(path.name == "orders.csv" for path in second.dataset_path.rglob("*.csv"))
+    assert verify(
+        passport=second.passport_path, asset=second.dataset_path
+    ).asset_integrity.status == (CheckStatus.VALID)
+
+
+def test_failed_overwrite_preserves_previous_release(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "failed-overwrite"
+    first = generate_from_schema_with_passport(
+        "customer_id int, email string",
+        rows=4,
+        seed=41,
+        privacy_config=_config(output),
+    )
+    before_dataset = inspect_asset(first.dataset_path).fingerprints
+    before_passport = first.passport_path.read_bytes()
+    before_manifest = first.generation_manifest_path.read_bytes()
+
+    def fail_export(*_: object, **__: object) -> Path:
+        raise RuntimeError("controlled export failure")
+
+    monkeypatch.setattr(integration, "_export_generated_data", fail_export)
+    with pytest.raises(RuntimeError, match="controlled export failure"):
+        generate_from_schema_with_passport(
+            "customer_id int, email string",
+            rows=4,
+            seed=42,
+            privacy_config=_config(output, overwrite=True),
+        )
+
+    assert inspect_asset(first.dataset_path).fingerprints == before_dataset
+    assert first.passport_path.read_bytes() == before_passport
+    assert first.generation_manifest_path.read_bytes() == before_manifest
+    assert not list(output.parent.glob(".ps-*"))
+
+
+def test_concurrent_destination_lock_fails_without_mutation(tmp_path: Path) -> None:
+    output = tmp_path / "locked"
+    output.mkdir()
+    marker = output / "keep.txt"
+    marker.write_text("unchanged", encoding="utf-8")
+    lock = output / ".customers.privacy-aware.lock"
+    lock.write_text("another process", encoding="ascii")
+
+    with pytest.raises(ValidationError, match="already publishing"):
+        generate_from_schema_with_passport(
+            "customer_id int",
+            rows=1,
+            privacy_config=_config(output),
+        )
+
+    assert marker.read_text(encoding="utf-8") == "unchanged"
+    assert lock.read_text(encoding="ascii") == "another process"

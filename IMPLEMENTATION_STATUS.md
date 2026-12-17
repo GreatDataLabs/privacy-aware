@@ -1,7 +1,7 @@
 # Implementation status
 
-Updated: 2026-12-16. Package version: `0.1.0a1`. Repository starting point for this milestone:
-`ee72fe3`; external engineering review baseline: `b8529be`.
+Updated: 2026-12-16. Package version: `0.1.0a1`. Initial-release stabilization starting commit:
+`874c14e`; current release decision: **READY_FOR_PRIVATE_ALPHA**, not public release.
 
 PrivacyAware is an alpha reference implementation, not a certification platform. The Open Privacy
 Evidence Specification 0.1 is a proposed draft, not a recognized standard.
@@ -78,7 +78,17 @@ or production-ready.
 - PrivacyAware name, PyPI, domains, and trademarks require formal clearance.
 - Independent external privacy-science, cryptographic, enterprise, and adoption reviews remain to be
   obtained; the six review passes in the implementation report are maintainer self-reviews.
+- Overall branch-aware coverage is approximately 85%, below the requested 95% trust-critical public
+  release gate.
+- Anonymeter 1.1.0 forces audit-vulnerable PyArrow 21; native Anonymeter execution is not release
+  evidence. Native Presidio 2.2.366 is the audited actual-tool boundary.
+- The named external follow-up review and supplied integration patch were not present as separate
+  files in the provided attachment, so their provenance could not be independently validated.
+- Current stabilization changes are local and unpushed; hosted CI has not validated the candidate.
+- The pre-final package build/smoke passed, but the final post-change isolated rebuild was blocked by
+  the local approval service usage limit and must be rerun in CI.
 
 See the factual [P0 implementation report](docs/reports/phase-2-p0.md),
+[initial-release stabilization report](docs/reports/initial-release-stabilization.md),
 [adversarial results](benchmarks/assurance_scenarios/results/latest.json), and
 [prioritized backlog](ISSUES.md).
