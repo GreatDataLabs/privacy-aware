@@ -14,6 +14,18 @@ fail-closed policy.
 It is local-first, deterministic, and vendor-neutral. It is not a privacy certification, anonymizer,
 data catalog, legal-compliance engine, or proof that a dataset is safe for every use.
 
+## Architecture
+
+PrivacyAware follows a four-stage, consumer-controlled release flow:
+
+1. **Producer — collect evidence:** fingerprint the exact asset and normalize privacy-safe evidence.
+2. **Exchange — bind and attest:** package claims, limitations, evidence, and asset identity in a
+   portable PrivacyPassport with optional DSSE/in-toto signing.
+3. **Consumer — verify and evaluate:** independently validate integrity, signature, trust,
+   authorization, freshness, applicability, and the consumer's own context-bound policy.
+4. **Enforcement — release gate:** permit the protected step only for an applicable `PASS`; all
+   other outcomes fail closed and retain auditable reasons.
+
 [![PrivacyAware release architecture: collect evidence, bind and attest, independently verify and evaluate, then enforce a fail-closed release gate](docs/assets/architecture/privacy-aware-release-architecture-v0.1.png)](docs/architecture/README.md)
 
 The diagram is a conceptual release view. The [architecture documentation](docs/architecture/README.md)
