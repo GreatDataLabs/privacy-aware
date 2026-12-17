@@ -65,3 +65,20 @@ def test_native_anonymeter_boundary_refuses_report_overwrite(tmp_path: Path) -> 
             output=output,
             scope="controlled fixture",
         )
+
+
+def test_native_anonymeter_contract_rejects_invalid_configuration(tmp_path: Path) -> None:
+    inputs = {
+        "original": tmp_path / "original.csv",
+        "synthetic": tmp_path / "synthetic.csv",
+        "control": tmp_path / "control.csv",
+        "output": tmp_path / "evidence.json",
+        "scope": "controlled fixture",
+    }
+
+    with pytest.raises(EvidenceError, match="must be positive"):
+        run_singling_out_evaluation(**inputs, n_attacks=0)
+    with pytest.raises(EvidenceError, match="mode"):
+        run_singling_out_evaluation(**inputs, mode="unsupported")
+    with pytest.raises(EvidenceError, match="confidence_level"):
+        run_singling_out_evaluation(**inputs, confidence_level=1.0)

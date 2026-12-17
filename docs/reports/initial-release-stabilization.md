@@ -57,8 +57,8 @@ Great-Generator 0.1.8. Before changes:
 
 ## Final local validation
 
-- CPython 3.13 final suite: 128 passed, two explicit skips (native Anonymeter is isolated on Python
-  3.12; Windows symlink privilege unavailable); 85.30% branch-aware coverage.
+- CPython 3.13 final suite: 133 passed, two explicit skips (native Anonymeter is isolated on Python
+  3.12; Windows symlink privilege unavailable); 86.17% branch-aware coverage.
 - CPython 3.12 plus Anonymeter: 126 passed, one host symlink skip; 85.81% coverage before Presidio.
 - Native Presidio 2.2.366 boundary: passed on CPython 3.13; source values and column names absent.
 - Core plus Presidio dependency audit: no known vulnerabilities. Anonymeter/PyArrow 21 audit:
