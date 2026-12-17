@@ -21,7 +21,7 @@ and limitations in the JSON artifact.
 ## Latest executed result
 
 <!-- generated-results:start -->
-Last executed: 2026-12-17T04:16:52.492805+00:00
+Last executed: 2026-12-17T04:23:08.633263+00:00
 
 - Scenarios passed: 25/25
 - Controlled threat detection rate: 100.0%

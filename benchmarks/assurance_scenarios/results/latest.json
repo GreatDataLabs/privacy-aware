@@ -1,7 +1,7 @@
 {
   "suite": "PrivacyAware controlled assurance scenarios",
   "suite_version": "1.0",
-  "executed_at": "2026-12-17T04:16:52.492805+00:00",
+  "executed_at": "2026-12-17T04:23:08.633263+00:00",
   "threat_model": "Controlled local artifact, evidence, signature, trust, context, policy, metadata, and bundle manipulations against artificial data. Results do not establish security against attacks outside these explicit scenarios.",
   "scenarios": [
     {
@@ -1023,7 +1023,7 @@
   },
   "provenance": {
     "source": {
-      "commit": "b5c6a38f1af91379807aa902f0e79545dcdba925",
+      "commit": "bf233db3ecae02edaede36722312ec8b6c6a7036",
       "dirty": false,
       "status": [],
       "source_state_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
