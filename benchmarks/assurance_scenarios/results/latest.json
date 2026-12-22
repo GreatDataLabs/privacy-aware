@@ -1,7 +1,7 @@
 {
   "suite": "PrivacyAware controlled assurance scenarios",
   "suite_version": "1.0",
-  "executed_at": "2026-12-17T04:23:08.633263+00:00",
+  "executed_at": "2026-12-22T15:48:08.900507+00:00",
   "threat_model": "Controlled local artifact, evidence, signature, trust, context, policy, metadata, and bundle manipulations against artificial data. Results do not establish security against attacks outside these explicit scenarios.",
   "scenarios": [
     {
@@ -41,10 +41,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "PASS",
         "enforcement": "ALLOW",
@@ -83,10 +85,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -123,10 +127,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -166,10 +172,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -207,10 +215,12 @@
           "issuer_trust": "INVALID",
           "issuer_authorization": "INVALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -247,10 +257,12 @@
           "issuer_trust": "INVALID",
           "issuer_authorization": "MISSING",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -288,10 +300,12 @@
           "issuer_trust": "INVALID",
           "issuer_authorization": "INVALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -329,10 +343,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "INVALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -370,10 +386,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "INVALID",
           "evidence_freshness": "INVALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -411,10 +429,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "INVALID",
+          "evidence_substantiation": "INVALID",
           "evidence_freshness": "INVALID",
           "revocation_status": "INVALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -450,10 +470,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "INDETERMINATE",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -490,10 +512,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "MISSING",
+          "evidence_substantiation": "MISSING",
           "evidence_freshness": "MISSING",
           "revocation_status": "VALID",
           "assessment_applicability": "MISSING",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "MISSING"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -531,10 +555,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "INVALID",
+          "evidence_substantiation": "INVALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -571,10 +597,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -611,10 +639,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -651,10 +681,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "PASS",
         "enforcement": "BLOCK",
@@ -693,10 +725,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -733,10 +767,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "INDETERMINATE",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INDETERMINATE",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -773,10 +809,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "INDETERMINATE",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INDETERMINATE",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -873,10 +911,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "VALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -913,10 +953,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -953,10 +995,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -993,10 +1037,12 @@
           "issuer_trust": "VALID",
           "issuer_authorization": "VALID",
           "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
           "evidence_freshness": "VALID",
           "revocation_status": "VALID",
           "assessment_applicability": "INVALID",
-          "claim_consistency": "MISSING"
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
         },
         "policy": "FAIL",
         "enforcement": "BLOCK",
@@ -1006,13 +1052,554 @@
       "limitations": [
         "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
       ]
+    },
+    {
+      "scenario_id": "CTRL-002",
+      "name": "Producer-executed empirical assessment",
+      "threat_model": "A producer supplies a structurally complete empirical assessment.",
+      "preconditions": [
+        "Measurements and threat assumptions are bound to the exact asset."
+      ],
+      "input_artifacts": [
+        "dataset",
+        "empirical evidence",
+        "passport",
+        "trust store"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "VALID"
+      },
+      "expected_policy": "PASS",
+      "expected_enforcement": "ALLOW",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
+        },
+        "policy": "PASS",
+        "enforcement": "ALLOW",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "This control establishes policy eligibility, not scientific correctness."
+      ]
+    },
+    {
+      "scenario_id": "CTRL-003",
+      "name": "Authenticated independent assessment",
+      "threat_model": "A distinct trusted assessor signs an explicitly scoped review.",
+      "preconditions": [
+        "Consumer trust authorizes the assessor for the evidence record."
+      ],
+      "input_artifacts": [
+        "dataset",
+        "review evidence",
+        "producer signature",
+        "reviewer signature"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "VALID",
+        "scientific_review_status": "VALID"
+      },
+      "expected_policy": "PASS",
+      "expected_enforcement": "ALLOW",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "VALID"
+        },
+        "policy": "PASS",
+        "enforcement": "ALLOW",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "The control verifies identity and authorization, not review quality."
+      ]
+    },
+    {
+      "scenario_id": "ADV-025",
+      "name": "Self-declaration presented as empirical assurance",
+      "threat_model": "A producer assertion uses the requested category but lacks empirical method.",
+      "preconditions": [
+        "The declaration is validly signed by the producer."
+      ],
+      "input_artifacts": [
+        "producer declaration",
+        "empirical evidence policy"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "VALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-026",
+      "name": "Status-only assurance escalation",
+      "threat_model": "An actor changes a self-declaration status to empirically evaluated.",
+      "preconditions": [
+        "The assessment method remains a producer declaration."
+      ],
+      "input_artifacts": [
+        "evidence model mutation"
+      ],
+      "expected_dimensions": {
+        "model_validation": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "model_validation": "INVALID"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": [
+          "1 validation error for EvidenceRecord\n  Value error, status EMPIRICALLY_EVALUATED is inconsistent with assessment method producer_declaration [type=value_error, input_value=EvidenceRecord(id='produc...uri=None, extensions={}), input_type=EvidenceRecord]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+        ]
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-027",
+      "name": "Empirical label without measurements",
+      "threat_model": "Evidence declares an empirical method but contains no numeric result or sample size.",
+      "preconditions": [
+        "Threat-model text is present."
+      ],
+      "input_artifacts": [
+        "incomplete empirical evidence",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "INVALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-028",
+      "name": "Fictitious independent evaluator",
+      "threat_model": "Evidence names a reviewer for whom no trusted attestation exists.",
+      "preconditions": [
+        "Only the producer signed the passport."
+      ],
+      "input_artifacts": [
+        "review evidence",
+        "producer signature",
+        "trust store"
+      ],
+      "expected_dimensions": {
+        "evaluator_identity": "INVALID",
+        "evaluator_authorization": "INVALID",
+        "scientific_review_status": "INDETERMINATE"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE",
+          "evaluator_identity": "INVALID",
+          "evaluator_authorization": "INVALID"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-029",
+      "name": "Formal claim substituted for empirical evidence",
+      "threat_model": "A formal differential-privacy claim is offered for an empirical-risk requirement.",
+      "preconditions": [
+        "The formal claim is structurally complete."
+      ],
+      "input_artifacts": [
+        "formal claim",
+        "empirical evidence policy"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "VALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-030",
+      "name": "Evidence bound to another asset",
+      "threat_model": "A complete assessment names a different asset identifier.",
+      "preconditions": [
+        "Assessment content is otherwise structurally complete."
+      ],
+      "input_artifacts": [
+        "dataset",
+        "misbound evidence",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "INVALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-031",
+      "name": "Unrelated records combined into assurance",
+      "threat_model": "Two valid records are globally combined without an explicit support link.",
+      "preconditions": [
+        "The empirical record does not reference the classification record."
+      ],
+      "input_artifacts": [
+        "empirical evidence",
+        "unrelated classification evidence"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "VALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-032",
+      "name": "Expired mandatory empirical evidence",
+      "threat_model": "The only record satisfying a mandatory requirement is explicitly expired.",
+      "preconditions": [
+        "The expiration state is signed."
+      ],
+      "input_artifacts": [
+        "expired empirical evidence",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "INVALID",
+          "evidence_substantiation": "INVALID",
+          "evidence_freshness": "INVALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-033",
+      "name": "Conflicting mandatory empirical evidence",
+      "threat_model": "The only record satisfying a mandatory requirement is explicitly conflicting.",
+      "preconditions": [
+        "The conflict state is signed."
+      ],
+      "input_artifacts": [
+        "conflicting empirical evidence",
+        "passport"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "INVALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "INVALID",
+          "evidence_substantiation": "INVALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "INVALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-034",
+      "name": "Unauthorized independent evaluator",
+      "threat_model": "A cryptographically valid reviewer signature uses a role denied by consumer trust.",
+      "preconditions": [
+        "The evaluator key is trusted but its independent-assessor role is unauthorized."
+      ],
+      "input_artifacts": [
+        "review evidence",
+        "reviewer signature",
+        "restricted trust store"
+      ],
+      "expected_dimensions": {
+        "evaluator_identity": "VALID",
+        "evaluator_authorization": "INVALID",
+        "scientific_review_status": "INDETERMINATE"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "spec_validity": "VALID",
+          "asset_integrity": "VALID",
+          "evidence_integrity": "INDETERMINATE",
+          "signature_validity": "VALID",
+          "attestation_binding": "VALID",
+          "issuer_trust": "VALID",
+          "issuer_authorization": "VALID",
+          "evidence_completeness": "VALID",
+          "evidence_substantiation": "VALID",
+          "evidence_freshness": "VALID",
+          "revocation_status": "VALID",
+          "assessment_applicability": "VALID",
+          "claim_consistency": "MISSING",
+          "scientific_review_status": "INDETERMINATE",
+          "evaluator_identity": "VALID",
+          "evaluator_authorization": "INVALID"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": []
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
+    },
+    {
+      "scenario_id": "ADV-035",
+      "name": "Allow-all OPA policy after verification failure",
+      "threat_model": "An external policy would allow release despite invalid mandatory verification.",
+      "preconditions": [
+        "Evidence substantiation fails before the OPA boundary."
+      ],
+      "input_artifacts": [
+        "invalid assurance context",
+        "allow-all Rego policy"
+      ],
+      "expected_dimensions": {
+        "evidence_substantiation": "INVALID",
+        "opa_mandatory_guard": "VALID"
+      },
+      "expected_policy": "FAIL",
+      "expected_enforcement": "BLOCK",
+      "actual": {
+        "dimensions": {
+          "evidence_substantiation": "INVALID",
+          "opa_mandatory_guard": "VALID"
+        },
+        "policy": "FAIL",
+        "enforcement": "BLOCK",
+        "notes": [
+          "OPA was not invoked because mandatory verification failed: evidence_substantiation"
+        ]
+      },
+      "passed": true,
+      "limitations": [
+        "A controlled local fixture validates this explicit condition only; it is not proof against all attacks."
+      ]
     }
   ],
   "metrics": {
-    "scenario_count": 25,
-    "controlled_threat_count": 24,
-    "valid_control_count": 1,
-    "passed_count": 25,
+    "scenario_count": 38,
+    "controlled_threat_count": 35,
+    "valid_control_count": 3,
+    "passed_count": 38,
     "controlled_threat_detection_rate": 1.0,
     "false_acceptance_rate": 0.0,
     "false_rejection_rate": 0.0,
@@ -1023,32 +1610,69 @@
   },
   "provenance": {
     "source": {
-      "commit": "bf233db3ecae02edaede36722312ec8b6c6a7036",
-      "dirty": false,
-      "status": [],
-      "source_state_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "commit": "350737dce31818348927494f527ab52dc9b577fe",
+      "dirty": true,
+      "status": [
+        "M IMPLEMENTATION_STATUS.md",
+        " M ISSUES.md",
+        " M README.md",
+        " M benchmarks/assurance_scenarios/README.md",
+        " M benchmarks/assurance_scenarios/results/latest.json",
+        " M benchmarks/assurance_scenarios/runner.py",
+        " M docs/integrations/databricks.md",
+        " M docs/maintainers/identity-clearance.md",
+        " M docs/maintainers/release-checklist.md",
+        " M docs/security/threat-model.md",
+        " M docs/tutorials/policies.md",
+        " M examples/ci_gate/nonproduction-release.yaml",
+        " M examples/research-release-policy.yaml",
+        " M specification/v0.1/README.md",
+        " M src/privacy_aware/adapters/anonymeter.py",
+        " M src/privacy_aware/adapters/presidio.py",
+        " M src/privacy_aware/assurance.py",
+        " M src/privacy_aware/integrations/great_generator.py",
+        " M src/privacy_aware/models.py",
+        " M src/privacy_aware/passport.py",
+        " M src/privacy_aware/policy.py",
+        " M src/privacy_aware/reports.py",
+        " M src/privacy_aware/schemas/v0.1/evidence.schema.json",
+        " M src/privacy_aware/schemas/v0.1/policy.schema.json",
+        " M src/privacy_aware/verification.py",
+        " M tests/integration/test_assurance_scenarios.py",
+        " M tests/unit/test_assurance.py",
+        " M tests/unit/test_policy_extended.py",
+        " M tests/unit/test_reports.py",
+        "?? docs/reports/evidence-assurance-public-alpha-readiness-2026-12-22.md",
+        "?? examples/databricks/__init__.py",
+        "?? examples/databricks/databricks.yml",
+        "?? examples/databricks/release_gate.py",
+        "?? tests/integration/test_databricks_job_example.py",
+        "?? tests/unit/test_evidence_assurance.py",
+        "?? tests/unit/test_style_guards.py"
+      ],
+      "source_state_digest": "sha256:4718475402f7aa187b43e5cdf0853079625bc462e426b87c6032dfffde3d2ddf"
     },
-    "suite_definition_digest": "sha256:4ed01f53fd97d16e07277138498a317a9670e6eaa00ca32cbc50ee7108fea455",
+    "suite_definition_digest": "sha256:9c2d1bbb911f29715d5b912925677cbc95696e6962efc81238d0c84f8dde7e11",
     "environment": {
       "python": "3.13.13",
       "python_implementation": "CPython",
       "platform": "Windows-11-10.0.26200-SP0",
       "privacy_aware_version": "0.1.0a1",
       "great_generator_version": "0.1.8",
-      "dependency_digest": "sha256:9835401e7e6f90c89ce0e457781866246cf73167bb9184ecca49d8d2c9ce96aa"
+      "dependency_digest": "sha256:e99f6141ce62d006f8e3b3467f1582347c9e587fc5336e5d359fadbb81c6f0fb"
     },
     "command": [
-      "C:\\Users\\ravik\\.codex\\visualizations\\2026\\12\\15\\01a27759-3ac9-7803-8c59-375a7e4a7cbe\\privacy-aware-release-baseline\\Scripts\\python.exe",
+      "C:\\Users\\ravik\\OneDrive\\Documents\\New project 4\\privacy-aware\\.venv\\Scripts\\python.exe",
       "C:\\Users\\ravik\\OneDrive\\Documents\\New project 4\\privacy-aware\\benchmarks\\assurance_scenarios\\runner.py",
       "--output",
-      "benchmarks\\assurance_scenarios\\results\\latest.json",
+      "benchmarks/assurance_scenarios/results/latest.json",
       "--readme",
-      "benchmarks\\assurance_scenarios\\README.md"
+      "benchmarks/assurance_scenarios/README.md"
     ],
-    "raw_results_digest": "sha256:f82e97212f397fc687fffde681e2e5f08fdf7d08aace4d44859b5acc66acc772",
+    "raw_results_digest": "sha256:3bfd22d08608d356bbb2f47a2ce7158769934dc5b574911e7840292e31d8bb43",
     "execution_counts": {
-      "collected": 25,
-      "passed": 25,
+      "collected": 38,
+      "passed": 38,
       "failed": 0,
       "skipped": 0
     }

@@ -167,6 +167,13 @@ class PrivacyPassport:
         )
         if any(existing.id == record.id for existing in self.document.evidence):
             raise ValidationError(f"Evidence ID already exists: {record.id}")
+        updates: dict[str, str] = {}
+        if record.assessed_asset_id is None:
+            updates["assessed_asset_id"] = self.document.asset.id
+        if record.assessed_asset_version is None:
+            updates["assessed_asset_version"] = self.document.asset.version
+        if updates:
+            record = record.model_copy(update=updates)
         self.document.evidence.append(record)
         return self
 

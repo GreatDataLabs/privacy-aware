@@ -21,14 +21,17 @@ keys and platform credentials are out of band.
 | Stale revocation | Explicit checked time and maximum age; indeterminate when missing/stale | No remote revocation distribution |
 | Conflicting evidence | Explicit `CONFLICTING` state and fail-closed policy option | Automated scientific conflict resolution is intentionally absent |
 | Missing/withheld evidence | `MISSING`/`INDETERMINATE`, visibility, withheld fields, decision behavior | A permissive policy can still accept weak evidence |
+| Status-only assurance escalation | Status/method consistency, substantive record validation, and claim-specific policy requirements | Structural validity does not prove scientific correctness |
+| Cross-record evidence assembly | Every substantive requirement must be met by one record or its explicit support links | A producer can still select misleading but internally consistent evidence |
+| Fictitious or unauthorized evaluator | Evidence-bound evaluator attestations plus consumer-controlled role, claim, and scope authorization | Local trust configuration can over-authorize an evaluator |
 | Misleading DP claim | Required definition, unit, neighbor relation, scope, bounds, mechanism, accountant, limitations | No proof or implementation verification |
-| Misleading empirical evidence | Required threat model/assumptions; uncertainty, controls, scope, and limitations retained | Source evaluator and export can be incorrect |
+| Misleading empirical evidence | Required method, numeric measurements, sample size, threat model, assumptions, scope, exact asset binding, and limitations | Source evaluator, measurement design, and export can still be incorrect |
 | Sensitive metadata leakage | Aggregate Presidio contract; no raw data by default; public/restricted/withheld model | IDs, schema, counts, hashes, tags, and provenance can still be sensitive |
 | Malicious JSON/YAML | Duplicate-key rejection, safe YAML loading, strict models, size-conscious local workflow | Host/parser dependency vulnerabilities remain possible |
 | Archive traversal or bomb | No extraction; safe paths; entry/size/compression limits; bounded reads | ZIP library vulnerabilities and resource exhaustion below limits remain possible |
 | Remote-reference SSRF | Core never resolves external references | Future connectors must add allowlists, authentication, and explicit authorization |
 | Unsafe plugin | No automatic installation/execution; explicit entry-point environment | Installed plugin code has process privileges and must be trusted |
-| Policy bypass | Validated rules, explicit statuses, nonzero gate exits, request digest | Enforcement system must invoke and protect the gate inputs |
+| Policy bypass | Validated rules, explicit statuses, nonzero gate exits, request digest; OPA is not invoked after an invalid mandatory verification dimension | Enforcement system must invoke and protect the gate inputs |
 | Cross-tenant leakage | Local core and no telemetry | Future services/connectors require tenant isolation review |
 | Supply-chain compromise | Pinned compatibility ranges, CI, build checks, SBOM workflow | Dependency and build infrastructure compromise remains possible |
 | Prompt injection | Deterministic core treats strings as data | Future AI interfaces must preserve deterministic authorization boundaries |
@@ -39,6 +42,10 @@ A valid signature shows that the private key corresponding to the verified publi
 DSSE payload and bound passport digest. Local trust may associate that key with an issuer, and local
 authorization may permit a role/claim/scope. None establishes that the underlying privacy assertion
 is mathematically, empirically, legally, or ethically correct.
+
+An authenticated evaluator attestation establishes key control, evidence binding, local trust, and
+authorization. It does not re-perform an experiment, reproduce a formal proof, or establish that
+the assessment method is scientifically valid.
 
 ## Sensitive logging
 

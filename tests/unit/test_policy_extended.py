@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from privacy_aware import PrivacyPassport, evaluate_policy, verify
 from privacy_aware.models import (
+    AssessmentMethod,
     CheckStatus,
     EvidenceKind,
     EvidenceRecord,
@@ -23,6 +24,7 @@ def _dp_evidence(epsilon: float = 2.0, privacy_unit: str = "individual") -> Evid
         type="approximate_differential_privacy",
         version="1",
         status=EvidenceStatus.FORMAL_CLAIM_DOCUMENTED,
+        assessment_method=AssessmentMethod.FORMAL,
         evaluator=component,
         observed_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
         scope="training and one released dataset",
@@ -48,7 +50,7 @@ def _dp_evidence(epsilon: float = 2.0, privacy_unit: str = "individual") -> Evid
 
 
 def test_dp_thresholds_and_privacy_unit(passport: PrivacyPassport) -> None:
-    passport.document.evidence.append(_dp_evidence(epsilon=4.0, privacy_unit="household"))
+    passport.add_evidence(_dp_evidence(epsilon=4.0, privacy_unit="household"))
     policy = {
         "policy_version": "0.1",
         "differential_privacy": {
@@ -113,10 +115,10 @@ def test_unreviewed_formal_claim_is_not_reported_as_independent_review(
     passport: PrivacyPassport,
 ) -> None:
     evidence = _dp_evidence()
-    passport.document.evidence.append(evidence)
+    passport.add_evidence(evidence)
     result = verify(passport=passport.document)
     assert result.scientific_review_status.status == CheckStatus.INDETERMINATE
     assert evidence.formal_claim is not None
     evidence.formal_claim.independent_review_status = "independently reviewed"
     result = verify(passport=passport.document)
-    assert result.scientific_review_status.status == CheckStatus.VALID
+    assert result.scientific_review_status.status == CheckStatus.INDETERMINATE

@@ -18,12 +18,21 @@ integrity:
   require_verified_asset: true
   require_current_evidence: true
   require_verified_evidence: true
+  require_substantiated_evidence: true
   require_complete_evidence: true
   require_applicable_evidence: true
   require_current_revocation: true
 
 evidence:
   required_categories: [synthetic_data_provenance]
+  required_evidence:
+    - requirement_id: great-generator-provenance
+      category: synthetic_data_provenance
+      type: great-generator.generation-manifest
+      method: producer_declaration
+      accepted_statuses: [SELF_DECLARED]
+      require_asset_binding: true
+      require_evidence_artifact: true
   reject_conflicting: true
 
 governance:

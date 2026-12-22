@@ -14,6 +14,10 @@ fail-closed policy.
 It is local-first, deterministic, and vendor-neutral. It is not a privacy certification, anonymizer,
 data catalog, legal-compliance engine, or proof that a dataset is safe for every use.
 
+`PASS` means verified, applicable evidence satisfied the defined consumer policy for the specified
+asset and release context. It does not establish universal privacy, anonymity, safety, or
+regulatory compliance.
+
 ## Architecture
 
 PrivacyAware follows a four-stage, consumer-controlled release flow:
@@ -40,6 +44,8 @@ context they approved. PrivacyAware makes those dependencies machine-verifiable:
 - asset and evidence digests are checked independently from cryptographic signatures;
 - signature authenticity is separate from attestation applicability, issuer trust, and authority;
 - missing, stale, unsupported, or conflicting evidence cannot silently become proof of safety;
+- claim-specific requirements distinguish declarations, tool measurements, empirical assessments,
+  formal claims, and authenticated independent reviews without an ordinal status hierarchy;
 - decisions bind the exact passport, asset version/digest, evidence manifest, trust configuration,
   policy digest, purpose, destination, consumer, evaluation time, and expiry;
 - `FAIL`, `INDETERMINATE`, and `ERROR` all block the production release example.
@@ -153,9 +159,9 @@ cases. PrivacyAware returns a decision; the CI system remains the enforcement po
 ## Executed adversarial validation
 
 The controlled suite at [`benchmarks/assurance_scenarios`](benchmarks/assurance_scenarios/README.md)
-executes 24 threat scenarios plus one valid control. The latest checked-in run produced:
+executes 35 threat scenarios plus three valid controls. The latest checked-in run produced:
 
-- 25/25 scenarios matching their documented expectations;
+- 38/38 scenarios matching their documented expectations;
 - 100% controlled-threat detection;
 - 0% false acceptance and 0% false rejection in these fixtures; and
 - 100% correctness for the explicitly asserted verification dimensions.
@@ -181,11 +187,13 @@ python -m benchmarks.assurance_scenarios.runner \
 | Anonymeter 1.1.0 | Actual optional `SinglingOutEvaluator` boundary on Python 3.12, plus portable JSON import | Conditional empirical disclosure-risk evidence with threat model and uncertainty; aggregate output only |
 | Microsoft Presidio 2.2.366 | Actual optional built-in recognizer boundary on Python 3.13, plus aggregate import | Entity counts and scan scope; source text, matched values, and column names are omitted/rejected |
 | Generic Open Privacy Evidence JSON | Versioned evidence schema | Typed evidence and source artifact digest |
+| OPA/Rego | Optional local executable boundary with normalized context and fail-closed mandatory verification guard | External policy evaluation cannot override an invalid mandatory verification dimension |
+| Databricks | Offline Unity Catalog/Delta snapshot descriptor plus a locally tested fail-closed Python job bundle | Portable immutable-snapshot metadata and external release-gate task; no SDK, credentials, permissions, bundle deployment, or live workspace validation |
 
 The Great-Generator companion API works today. A checked `git apply --check` upstream patch is in
 [`integrations/great-generator`](integrations/great-generator/README.md); it has not been applied or
-pushed to the external repository. Databricks and OPA are separate P1 milestones and are not claimed
-as implemented.
+pushed to the external repository. The OPA boundary and offline Databricks descriptor are limited as
+shown above and are not claimed as live platform integrations.
 
 ## Core CLI
 
@@ -218,6 +226,9 @@ and [API overview](docs/api/overview.md).
   trust store, and context as the protected CI job does.
 - A matching digest proves artifact identity, not anonymity, utility, legal compliance, or
   correctness of a scientific claim.
+- Evidence status is descriptive, not a universal strength score. Substantive policies require a
+  qualifying record with the requested method, measurements, scope, asset binding, and evaluator
+  properties; unrelated records cannot be combined implicitly.
 - Formal differential-privacy claims can be documented, but PrivacyAware does not re-run a
   mechanism, accountant, or proof.
 - Revocation is only as current as the supplied trust-store timestamp.
@@ -241,6 +252,7 @@ alpha draft. It is not an international standard and is not endorsed or certifie
 JSON Schemas, and conformance fixtures evolve together.
 
 - [Phase 2 P0 implementation report](docs/reports/phase-2-p0.md)
+- [Evidence-assurance public-alpha review](docs/reports/evidence-assurance-public-alpha-readiness-2026-12-22.md)
 - [Prioritized backlog](ISSUES.md)
 - [Architecture](docs/architecture/README.md)
 - [NIST traceability](docs/research/nist-alignment.md)

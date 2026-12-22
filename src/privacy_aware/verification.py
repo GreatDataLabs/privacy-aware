@@ -14,8 +14,11 @@ from .fingerprints import hash_file, inspect_dataset
 from .formats import load_json_or_yaml
 from .jsonutil import canonicalize
 from .models import (
+    AssessmentMethod,
+    Attestation,
     CheckResult,
     CheckStatus,
+    EvaluatorVerification,
     EvidenceStatus,
     EvidenceVisibility,
     FingerprintKind,
@@ -247,6 +250,104 @@ def _completeness_check(document: PassportDocument) -> CheckResult:
     )
 
 
+def _contains_measurement(value: object) -> bool:
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float)):
+        return True
+    if isinstance(value, dict):
+        return any(_contains_measurement(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_contains_measurement(item) for item in value)
+    return False
+
+
+def record_substantiation_reason_codes(
+    record: object,
+    document: PassportDocument,
+    now: datetime,
+) -> list[str]:
+    """Return stable reasons why one evidence record is not substantively usable."""
+
+    from .models import EvidenceRecord
+
+    if not isinstance(record, EvidenceRecord):
+        return ["UNSUPPORTED_EVIDENCE_CLASSIFICATION"]
+    reasons: list[str] = []
+    expected_methods = {
+        EvidenceStatus.SELF_DECLARED: AssessmentMethod.PRODUCER_DECLARATION,
+        EvidenceStatus.MECHANICALLY_COLLECTED: AssessmentMethod.TOOL_MEASURED,
+        EvidenceStatus.EMPIRICALLY_EVALUATED: AssessmentMethod.EMPIRICAL,
+        EvidenceStatus.FORMAL_CLAIM_DOCUMENTED: AssessmentMethod.FORMAL,
+        EvidenceStatus.INDEPENDENTLY_REVIEWED: AssessmentMethod.INDEPENDENT_REVIEW,
+    }
+    expected = expected_methods.get(record.status)
+    if expected is not None and record.assessment_method != expected:
+        reasons.append("UNSUPPORTED_EVIDENCE_CLASSIFICATION")
+    if record.kind.value == "empirical_evaluation":
+        if record.assessment_method != AssessmentMethod.EMPIRICAL:
+            reasons.append("UNSUPPORTED_EVIDENCE_CLASSIFICATION")
+        if not _contains_measurement(record.result) or not any(
+            value > 0 for value in record.sample_sizes.values()
+        ):
+            reasons.append("MISSING_ASSESSMENT_MEASUREMENTS")
+        if not record.threat_model or not record.adversary_assumptions:
+            reasons.append("UNSUPPORTED_EVIDENCE_CLASSIFICATION")
+    if record.kind.value == "formal_privacy_claim" and (
+        record.assessment_method != AssessmentMethod.FORMAL or record.formal_claim is None
+    ):
+        reasons.append("UNSUPPORTED_EVIDENCE_CLASSIFICATION")
+    if record.status == EvidenceStatus.INDEPENDENTLY_REVIEWED and (
+        record.assessment_method != AssessmentMethod.INDEPENDENT_REVIEW
+        or record.evaluator_identity is None
+        or not record.independence_assertion
+    ):
+        reasons.append("UNSUPPORTED_EVIDENCE_CLASSIFICATION")
+    if not record.scope.strip():
+        reasons.append("MISSING_ASSESSMENT_SCOPE")
+    if (
+        record.assessed_asset_id != document.asset.id
+        or record.assessed_asset_version != document.asset.version
+    ):
+        reasons.append("INAPPLICABLE_EVIDENCE")
+    if record.status in {EvidenceStatus.EVIDENCE_EXPIRED, EvidenceStatus.EVIDENCE_REVOKED} or (
+        record.expires_at is not None and record.expires_at < now
+    ):
+        reasons.append("EXPIRED_EVIDENCE")
+    if record.status == EvidenceStatus.CONFLICTING:
+        reasons.append("CONFLICTING_EVIDENCE")
+    return list(dict.fromkeys(reasons))
+
+
+def _substantiation_check(document: PassportDocument, now: datetime) -> CheckResult:
+    if not document.evidence:
+        return CheckResult(
+            status=CheckStatus.MISSING,
+            summary="No evidence is present for substantiation",
+            reason_codes=["INSUFFICIENT_EVIDENCE"],
+        )
+    failures = {
+        item.id: record_substantiation_reason_codes(item, document, now)
+        for item in document.evidence
+    }
+    failures = {key: value for key, value in failures.items() if value}
+    if failures:
+        return CheckResult(
+            status=CheckStatus.INVALID,
+            summary="One or more evidence records are unsupported or inapplicable",
+            details=[
+                f"{evidence_id}: {', '.join(codes)}" for evidence_id, codes in failures.items()
+            ],
+            reason_codes=list(dict.fromkeys(code for codes in failures.values() for code in codes)),
+        )
+    return CheckResult(
+        status=CheckStatus.VALID,
+        summary="Evidence methods, measurements, scope, and asset bindings are structurally supported",
+        details=[item.id for item in document.evidence],
+        reason_codes=["EVIDENCE_SUBSTANTIATED"],
+    )
+
+
 def _freshness_check(
     document: PassportDocument, now: datetime, attestation_freshness: list[bool]
 ) -> CheckResult:
@@ -323,6 +424,127 @@ def _authorization_check(
         summary="No valid attestation is both trusted and authorized",
         details=[detail for item in attestation_results for detail in item.details],
     )
+
+
+def _evaluator_verifications(
+    document: PassportDocument,
+    store: TrustStore | None,
+    attestation_results: list[AttestationVerification],
+) -> list[EvaluatorVerification]:
+    results: list[EvaluatorVerification] = []
+    for evidence in document.evidence:
+        evaluator_id = evidence.evaluator_identity.id if evidence.evaluator_identity else None
+        if evaluator_id is None:
+            missing = CheckResult(
+                status=CheckStatus.MISSING,
+                summary="Evidence does not declare an evaluator identity",
+                reason_codes=["UNVERIFIED_EVALUATOR_IDENTITY"],
+            )
+            results.append(
+                EvaluatorVerification(
+                    evidence_id=evidence.id,
+                    evaluator_id=None,
+                    identity=missing,
+                    authorization=CheckResult(
+                        status=CheckStatus.NOT_CHECKED,
+                        summary="Evaluator authorization cannot be checked without an identity",
+                        reason_codes=["UNAUTHORIZED_EVALUATOR"],
+                    ),
+                    independence=CheckResult(
+                        status=CheckStatus.NOT_CHECKED,
+                        summary="Evaluator independence was not requested or established",
+                        reason_codes=["UNESTABLISHED_INDEPENDENCE"],
+                    ),
+                )
+            )
+            continue
+        matching: list[tuple[Attestation, AttestationVerification]] = []
+        for attestation, attestation_result in zip(
+            document.attestations, attestation_results, strict=True
+        ):
+            claim_bound = bool(
+                {"*", evidence.id, evidence.type, evidence.category.value}
+                & set(attestation.claim_types)
+            )
+            scope_bound = attestation.scope in {
+                "*",
+                "entire_asset",
+                "entire_artifact",
+                document.asset.assessment_scope,
+                evidence.scope,
+            }
+            if attestation.issuer_id == evaluator_id and claim_bound and scope_bound:
+                matching.append((attestation, attestation_result))
+        authenticated = [
+            pair
+            for pair in matching
+            if pair[1].signature_valid and pair[1].binding_valid and pair[1].trusted
+        ]
+        authorized = [pair for pair in authenticated if pair[1].authorized]
+        if authenticated:
+            identity = CheckResult(
+                status=CheckStatus.VALID,
+                summary="Evaluator controls a trusted key bound to this evidence and asset",
+                reason_codes=["EVALUATOR_IDENTITY_VERIFIED"],
+            )
+        elif matching and store is None:
+            identity = CheckResult(
+                status=CheckStatus.NOT_CHECKED,
+                summary="Evaluator signature is present but no consumer trust store was supplied",
+                reason_codes=["UNVERIFIED_EVALUATOR_IDENTITY"],
+            )
+        else:
+            identity = CheckResult(
+                status=CheckStatus.INVALID,
+                summary="No trusted attestation binds this evaluator to the evidence",
+                reason_codes=["UNVERIFIED_EVALUATOR_IDENTITY"],
+            )
+        authorization = CheckResult(
+            status=CheckStatus.VALID if authorized else CheckStatus.INVALID,
+            summary=(
+                "Evaluator is authorized for the attested role, evidence, and scope"
+                if authorized
+                else "Evaluator is not authorized for the evidence and scope"
+            ),
+            reason_codes=["EVALUATOR_AUTHORIZED" if authorized else "UNAUTHORIZED_EVALUATOR"],
+        )
+        if evidence.assessment_method != AssessmentMethod.INDEPENDENT_REVIEW:
+            independence = CheckResult(
+                status=CheckStatus.NOT_CHECKED,
+                summary="This evidence does not claim an independent review",
+            )
+        else:
+            independent_roles = {"independent_assessor", "reviewer"}
+            role_valid = any(pair[0].issuer_role in independent_roles for pair in authorized)
+            independent = bool(
+                authorized
+                and role_valid
+                and evaluator_id != document.governance.issuer.id
+                and evidence.independence_assertion
+            )
+            independence = CheckResult(
+                status=CheckStatus.VALID if independent else CheckStatus.INVALID,
+                summary=(
+                    "Authenticated authorized reviewer is distinct from the passport issuer"
+                    if independent
+                    else "Evaluator independence is not established"
+                ),
+                reason_codes=[
+                    "EVALUATOR_INDEPENDENCE_ESTABLISHED"
+                    if independent
+                    else "UNESTABLISHED_INDEPENDENCE"
+                ],
+            )
+        results.append(
+            EvaluatorVerification(
+                evidence_id=evidence.id,
+                evaluator_id=evaluator_id,
+                identity=identity,
+                authorization=authorization,
+                independence=independence,
+            )
+        )
+    return results
 
 
 def _revocation_check(
@@ -485,34 +707,27 @@ def _claim_consistency_check(document: PassportDocument) -> CheckResult:
     )
 
 
-def _scientific_review_check(document: PassportDocument) -> CheckResult:
-    accepted_formal_review_states = {
-        "independent_reviewed",
-        "independently_reviewed",
-        "reviewed_by_independent_party",
-        "peer_reviewed",
-    }
+def _scientific_review_check(
+    document: PassportDocument,
+    evaluator_verifications: list[EvaluatorVerification],
+) -> CheckResult:
     reviewed = [
-        item.id
-        for item in document.evidence
-        if item.status == EvidenceStatus.INDEPENDENTLY_REVIEWED
-        or (
-            item.formal_claim is not None
-            and item.formal_claim.independent_review_status.lower().replace(" ", "_")
-            in accepted_formal_review_states
-        )
+        item.evidence_id
+        for item in evaluator_verifications
+        if item.independence.status == CheckStatus.VALID
     ]
     if reviewed:
         return CheckResult(
             status=CheckStatus.VALID,
-            summary="At least one evidence record declares independent review",
+            summary="At least one independent review is authenticated and authorized",
             details=reviewed,
         )
     if not document.evidence:
         return CheckResult(status=CheckStatus.MISSING, summary="No evidence is present")
     return CheckResult(
         status=CheckStatus.INDETERMINATE,
-        summary="No independent scientific or technical review is documented",
+        summary="No authenticated, authorized independent review is established",
+        reason_codes=["UNESTABLISHED_INDEPENDENCE"],
     )
 
 
@@ -644,6 +859,7 @@ def verify(
         if store is not None
         else None
     )
+    evaluator_checks = _evaluator_verifications(document, store, attestation_results)
 
     return VerificationResult(
         passport_id=document.id,
@@ -654,6 +870,7 @@ def verify(
         evidence_categories=sorted(
             {item.category for item in document.evidence}, key=lambda item: item.value
         ),
+        evaluator_verifications=evaluator_checks,
         spec_validity=CheckResult(
             status=CheckStatus.VALID,
             summary="Passport conforms to the Open Privacy Evidence Specification 0.1",
@@ -665,6 +882,7 @@ def verify(
         attestation_binding=binding_check,
         issuer_trust=trust_check,
         evidence_completeness=_completeness_check(document),
+        evidence_substantiation=_substantiation_check(document, current),
         evidence_freshness=_freshness_check(
             document, current, [item.fresh for item in attestation_results]
         ),
@@ -675,7 +893,7 @@ def verify(
             document, current, asset_check, binding_check
         ),
         claim_consistency=_claim_consistency_check(document),
-        scientific_review_status=_scientific_review_check(document),
+        scientific_review_status=_scientific_review_check(document, evaluator_checks),
         evidence_manifest_digest=evidence_manifest_digest,
         trust_store_digest=trust_store_digest,
         verified_at=current,

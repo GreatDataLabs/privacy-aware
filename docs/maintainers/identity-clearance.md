@@ -1,13 +1,13 @@
 # Preliminary project identity and naming clearance
 
-Checked: 2026-12-16. This is a maintainer knock-out review, not legal advice, a comprehensive
+Checked: 2026-12-22. This is a maintainer knock-out review, not legal advice, a comprehensive
 trademark search, or a conclusion that the name is available.
 
 ## Observations
 
-- The PyPI JSON endpoint for the exact distribution name `privacy-aware` returned HTTP 404. That
-  only means no public project was returned at the time checked; it does not reserve the name or
-  establish trademark rights.
+- A direct PyPI package-index query for the exact distribution name `privacy-aware` returned no
+  matching distribution. That only means no public release was found at the time checked; it does
+  not reserve the name or establish trademark rights.
 - The repository already occupies `GreatDataLabs/privacy-aware`, and the Python import name is
   `privacy_aware`.
 - General web/GitHub searches returned other uses of “PrivacyAware,” including privacy/compliance

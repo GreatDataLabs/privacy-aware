@@ -48,6 +48,7 @@
         "require_current_evidence": {"type": "boolean"},
         "require_verified_evidence": {"type": "boolean"},
         "require_complete_evidence": {"type": "boolean"},
+        "require_substantiated_evidence": {"type": "boolean"},
         "require_applicable_evidence": {"type": "boolean"},
         "require_current_revocation": {"type": "boolean"}
       }
@@ -61,7 +62,11 @@
         "reject_inconclusive": {"type": "boolean"},
         "reject_conflicting": {"type": "boolean"},
         "required_types": {"type": "array", "items": {"type": "string"}},
-        "required_categories": {"type": "array", "items": {"type": "string"}}
+        "required_categories": {"type": "array", "items": {"type": "string"}},
+        "required_evidence": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/evidence_requirement"}
+        }
       }
     },
     "differential_privacy": {
@@ -99,6 +104,55 @@
         "on_unknown_applicability": {"enum": ["deny", "indeterminate"]},
         "valid_for_seconds": {"type": "integer", "minimum": 1, "maximum": 86400}
       }
+    }
+  },
+  "$defs": {
+    "evidence_requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirement_id": {"type": "string", "minLength": 1},
+        "category": {"type": "string", "minLength": 1},
+        "type": {"type": "string", "minLength": 1},
+        "kind": {
+          "enum": [
+            "formal_privacy_claim", "empirical_evaluation", "diagnostic",
+            "governance_declaration"
+          ]
+        },
+        "claim_type": {"type": "string", "minLength": 1},
+        "method": {
+          "enum": [
+            "producer_declaration", "tool_measured", "empirical", "formal",
+            "document_review", "independent_review"
+          ]
+        },
+        "accepted_statuses": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"type": "string"}
+        },
+        "require_measured_results": {"type": "boolean"},
+        "require_threat_model": {"type": "boolean"},
+        "require_evaluator_identity": {"type": "boolean"},
+        "require_authenticated_evaluator": {"type": "boolean"},
+        "require_authorized_evaluator": {"type": "boolean"},
+        "require_independent_evaluator": {"type": "boolean"},
+        "allow_producer_evaluator": {"type": "boolean"},
+        "require_assessment_scope": {"type": "boolean"},
+        "require_asset_binding": {"type": "boolean"},
+        "require_evidence_artifact": {"type": "boolean"},
+        "max_age_days": {"type": "integer", "minimum": 0},
+        "required_supporting_categories": {
+          "type": "array", "uniqueItems": true, "items": {"type": "string"}
+        },
+        "required_supporting_types": {
+          "type": "array", "uniqueItems": true, "items": {"type": "string"}
+        }
+      },
+      "anyOf": [
+        {"required": ["category"]}, {"required": ["type"]}, {"required": ["kind"]},
+        {"required": ["claim_type"]}
+      ]
     }
   }
 }

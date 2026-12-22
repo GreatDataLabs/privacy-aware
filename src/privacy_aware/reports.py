@@ -23,6 +23,7 @@ def _status_table(verification: VerificationResult | None) -> list[tuple[str, st
         ("Issuer authorization", verification.issuer_authorization),
         ("Revocation", verification.revocation_status),
         ("Evidence completeness", verification.evidence_completeness),
+        ("Evidence substantiation", verification.evidence_substantiation),
         ("Evidence freshness", verification.evidence_freshness),
         ("Assessment applicability", verification.assessment_applicability),
         ("Claim consistency", verification.claim_consistency),
@@ -42,6 +43,8 @@ def render_markdown(
         "",
         "> This report communicates evidence. It is not a certification of anonymity, legal",
         "> compliance, or mathematical correctness.",
+        "> PASS means verified, applicable evidence satisfied the defined consumer policy for",
+        "> this asset and release context. It is not a universal privacy or safety claim.",
         "",
         "## Asset and release context",
         "",
@@ -96,7 +99,9 @@ def render_markdown(
     if decision is not None:
         lines.extend(["## Policy decision", "", f"Overall: **{decision.status.value}**", ""])
         lines.extend(
-            f"- `{item.rule}`: **{item.status.value}** - {item.message}" for item in decision.rules
+            f"- `{item.rule}`: **{item.status.value}** - {item.message}"
+            + (f" (reason codes: `{', '.join(item.reason_codes)}`)" if item.reason_codes else "")
+            for item in decision.rules
         )
         lines.append("")
     lines.extend(
@@ -144,7 +149,15 @@ def render_html(
             f"<h2>Policy decision: {html.escape(decision.status.value)}</h2><ul>"
             + "".join(
                 f"<li><code>{html.escape(item.rule)}</code>: "
-                f"<strong>{html.escape(item.status.value)}</strong> - {html.escape(item.message)}</li>"
+                f"<strong>{html.escape(item.status.value)}</strong> - {html.escape(item.message)}"
+                + (
+                    " (reason codes: <code>"
+                    + html.escape(", ".join(item.reason_codes))
+                    + "</code>)"
+                    if item.reason_codes
+                    else ""
+                )
+                + "</li>"
                 for item in decision.rules
             )
             + "</ul>"
@@ -157,7 +170,9 @@ table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid #c9d1d9;padd
 .warning{{border-left:4px solid #b45309;background:#fff7ed;padding:1rem}}code{{overflow-wrap:anywhere}}</style></head>
 <body><h1>Privacy report: {html.escape(document.asset.name)}</h1>
 <p class="warning">This report communicates evidence. It is not a certification of anonymity,
-legal compliance, or mathematical correctness.</p>
+legal compliance, or mathematical correctness. PASS means verified, applicable evidence satisfied
+the defined consumer policy for this asset and release context; it is not a universal privacy or
+safety claim.</p>
 <h2>Asset and release context</h2><dl><dt>Passport</dt><dd><code>{html.escape(document.id)}</code></dd>
 <dt>Asset version</dt><dd>{html.escape(document.asset.version)}</dd>
 <dt>Asset type</dt><dd>{html.escape(document.asset.asset_type.value)}</dd>

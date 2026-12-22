@@ -19,7 +19,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from pydantic import ValidationError as PydanticValidationError
+
 from privacy_aware import evaluate_policy, evaluate_release, import_evidence, verify, verify_bundle
+from privacy_aware.assurance import build_assurance_context, evaluate_opa
 from privacy_aware.errors import EvidenceError
 from privacy_aware.integrations.great_generator import (
     GreatGeneratorPrivacyConfig,
@@ -29,10 +32,17 @@ from privacy_aware.integrations.great_generator import (
 )
 from privacy_aware.jsonutil import write_json
 from privacy_aware.models import (
+    AssessmentMethod,
     CheckStatus,
+    EvidenceCategory,
+    EvidenceKind,
+    EvidenceRecord,
     EvidenceStatus,
+    FormalDPClaim,
+    Party,
     PolicyStatus,
     ReleaseRequest,
+    SoftwareComponent,
     TrustedIssuer,
     TrustedKey,
     TrustStore,
@@ -62,6 +72,7 @@ POLICY: dict[str, Any] = {
         "require_authorized_issuer": True,
         "require_verified_asset": True,
         "require_verified_evidence": True,
+        "require_substantiated_evidence": True,
         "require_complete_evidence": True,
         "require_current_evidence": True,
         "require_applicable_evidence": True,
@@ -197,10 +208,12 @@ def _dimensions(value: Any) -> dict[str, str]:
             "issuer_trust",
             "issuer_authorization",
             "evidence_completeness",
+            "evidence_substantiation",
             "evidence_freshness",
             "revocation_status",
             "assessment_applicability",
             "claim_consistency",
+            "scientific_review_status",
         )
     }
 
@@ -246,6 +259,182 @@ def _resign(context: ScenarioContext, mutate: Callable[[PrivacyPassport], None])
     mutate(passport)
     passport.sign(private_key_path=context.private_key, issuer_id="scenario-producer")
     passport.save(context.passport)
+
+
+def _requirement_policy(requirement: Mapping[str, Any]) -> dict[str, Any]:
+    policy = copy.deepcopy(POLICY)
+    policy["policy_id"] = f"assurance-{requirement['requirement_id']}"
+    policy["integrity"]["require_verified_evidence"] = False
+    policy["evidence"] = {
+        "required_evidence": [dict(requirement)],
+        "reject_conflicting": True,
+    }
+    return policy
+
+
+def _replace_evidence(context: ScenarioContext, *records: EvidenceRecord) -> None:
+    def mutate(passport: PrivacyPassport) -> None:
+        passport.document.evidence.clear()
+        for record in records:
+            passport.add_evidence(record)
+
+    _resign(context, mutate)
+
+
+def _empirical_record(
+    *,
+    evidence_id: str = "empirical-risk-1",
+    result: dict[str, Any] | None = None,
+    sample_sizes: dict[str, int] | None = None,
+) -> EvidenceRecord:
+    return EvidenceRecord(
+        id=evidence_id,
+        kind=EvidenceKind.EMPIRICAL_EVALUATION,
+        category=EvidenceCategory.DISCLOSURE_RISK_ASSESSMENT,
+        type="scenario.disclosure-risk",
+        version="1",
+        status=EvidenceStatus.EMPIRICALLY_EVALUATED,
+        assessment_method=AssessmentMethod.EMPIRICAL,
+        evaluator=SoftwareComponent(name="scenario-risk-tool", version="1"),
+        observed_at=NOW - timedelta(hours=1),
+        scope="entire artifact",
+        threat_model="Attacker receives the release and bounded auxiliary population data.",
+        adversary_assumptions=["Auxiliary data is bounded to the documented population."],
+        sample_sizes=sample_sizes if sample_sizes is not None else {"attacks": 100},
+        result=result if result is not None else {"measured_risk": 0.08},
+        limitations=["The result is conditional on the declared threat model."],
+    )
+
+
+def _empirical_requirement(**overrides: Any) -> dict[str, Any]:
+    requirement: dict[str, Any] = {
+        "requirement_id": "empirical-disclosure-risk",
+        "category": "disclosure_risk_assessment",
+        "method": "empirical",
+        "require_measured_results": True,
+        "require_threat_model": True,
+        "require_asset_binding": True,
+    }
+    requirement.update(overrides)
+    return requirement
+
+
+def _self_declaration() -> EvidenceRecord:
+    return EvidenceRecord(
+        id="producer-anonymity-declaration",
+        kind=EvidenceKind.GOVERNANCE_DECLARATION,
+        category=EvidenceCategory.DISCLOSURE_RISK_ASSESSMENT,
+        type="scenario.producer-anonymity-claim",
+        version="1",
+        status=EvidenceStatus.SELF_DECLARED,
+        assessment_method=AssessmentMethod.PRODUCER_DECLARATION,
+        evaluator=SoftwareComponent(name="scenario-producer", version="1"),
+        observed_at=NOW,
+        scope="entire artifact",
+        result={"claim": "anonymous"},
+        limitations=["This is a producer assertion, not an empirical assessment."],
+    )
+
+
+def _formal_record() -> EvidenceRecord:
+    component = SoftwareComponent(name="scenario-dp-accountant", version="1")
+    return EvidenceRecord(
+        id="formal-dp-claim",
+        kind=EvidenceKind.FORMAL_PRIVACY_CLAIM,
+        category=EvidenceCategory.DIFFERENTIAL_PRIVACY,
+        type="approximate_differential_privacy",
+        version="1",
+        status=EvidenceStatus.FORMAL_CLAIM_DOCUMENTED,
+        assessment_method=AssessmentMethod.FORMAL,
+        evaluator=component,
+        observed_at=NOW,
+        scope="one training run and one released dataset",
+        formal_claim=FormalDPClaim(
+            epsilon=2.0,
+            delta=1e-6,
+            privacy_definition="approximate differential privacy",
+            privacy_unit="individual",
+            neighboring_dataset_definition="add or remove one bounded individual",
+            sensitivity_assumptions=["one individual contributes at most one row"],
+            contribution_bounds={"rows_per_individual": 1},
+            noise_mechanism="Gaussian mechanism",
+            privacy_accountant=component,
+            accounting_method="RDP converted to approximate DP",
+            training_and_release_scope="one training run and one dataset release",
+            mechanism_implementation=component,
+            claim_issuer=Party(id="scenario-producer"),
+            independent_review_status="not independently reviewed",
+            known_limitations=["This formal claim does not measure empirical disclosure risk."],
+        ),
+        limitations=["Formal and empirical assurance are distinct dimensions."],
+    )
+
+
+def _review_record() -> EvidenceRecord:
+    return EvidenceRecord(
+        id="independent-review-1",
+        kind=EvidenceKind.GOVERNANCE_DECLARATION,
+        category=EvidenceCategory.INDEPENDENT_ASSESSMENT,
+        type="scenario.independent-review",
+        version="1",
+        status=EvidenceStatus.INDEPENDENTLY_REVIEWED,
+        assessment_method=AssessmentMethod.INDEPENDENT_REVIEW,
+        evaluator=SoftwareComponent(name="scenario-review-method", version="1"),
+        evaluator_identity=Party(id="external-reviewer", role="independent_assessor"),
+        observed_at=NOW,
+        scope="entire artifact",
+        result={"review_disposition": "accepted_with_limitations"},
+        independence_assertion="Reviewer is distinct from the producer in this fixture.",
+        limitations=["Identity is established only by the configured consumer trust roots."],
+    )
+
+
+def _review_requirement() -> dict[str, Any]:
+    return {
+        "requirement_id": "independent-review",
+        "category": "independent_assessment",
+        "method": "independent_review",
+        "require_authenticated_evaluator": True,
+        "require_authorized_evaluator": True,
+        "require_independent_evaluator": True,
+        "require_asset_binding": True,
+    }
+
+
+def _configure_reviewer(context: ScenarioContext, *, authorized: bool) -> None:
+    reviewer_private = context.root / ".scenario-keys" / "reviewer-private.pem"
+    reviewer_public = context.root / ".scenario-keys" / "reviewer-public.pem"
+    reviewer_key_id = generate_keypair(reviewer_private, reviewer_public)
+    passport = PrivacyPassport.load(context.passport)
+    passport.document.evidence.clear()
+    passport.document.attestations.clear()
+    evidence = _review_record()
+    passport.add_evidence(evidence)
+    passport.sign(private_key_path=context.private_key, issuer_id="scenario-producer")
+    passport.sign(
+        private_key_path=reviewer_private,
+        issuer_id="external-reviewer",
+        issuer_role="independent_assessor",
+        claim_types=[evidence.id],
+        scope=passport.document.asset.assessment_scope,
+    )
+    passport.save(context.passport)
+    store = TrustStore.model_validate(json.loads(context.trust_store.read_text(encoding="utf-8")))
+    store.issuers.append(
+        TrustedIssuer(
+            issuer_id="external-reviewer",
+            keys=[
+                TrustedKey(
+                    key_id=reviewer_key_id,
+                    public_key_pem=reviewer_public.read_text(encoding="ascii"),
+                )
+            ],
+            authorized_roles=["independent_assessor" if authorized else "producer"],
+            authorized_claim_types=[evidence.id],
+            authorized_scopes=[passport.document.asset.assessment_scope],
+        )
+    )
+    write_json(context.trust_store, store.model_dump(mode="json"))
 
 
 def _valid(context: ScenarioContext) -> ObservedOutcome:
@@ -526,6 +715,213 @@ def _unsafe_bundle(context: ScenarioContext) -> ObservedOutcome:
         policy=PolicyStatus.ERROR.value,
         enforcement="BLOCK" if result.status != CheckStatus.VALID else "ALLOW",
         notes=[result.summary],
+    )
+
+
+def _producer_empirical_control(context: ScenarioContext) -> ObservedOutcome:
+    _replace_evidence(context, _empirical_record())
+    return _assess(
+        context,
+        policy=_requirement_policy(_empirical_requirement()),
+    )[2]
+
+
+def _authenticated_review_control(context: ScenarioContext) -> ObservedOutcome:
+    _configure_reviewer(context, authorized=True)
+    return _assess(
+        context,
+        policy=_requirement_policy(_review_requirement()),
+    )[2]
+
+
+def _self_declared_as_empirical(context: ScenarioContext) -> ObservedOutcome:
+    _replace_evidence(context, _self_declaration())
+    return _assess(
+        context,
+        policy=_requirement_policy(_empirical_requirement()),
+    )[2]
+
+
+def _status_escalation(context: ScenarioContext) -> ObservedOutcome:
+    evidence = _self_declaration()
+    try:
+        evidence.status = EvidenceStatus.EMPIRICALLY_EVALUATED
+    except PydanticValidationError as exc:
+        return ObservedOutcome(
+            dimensions={"model_validation": CheckStatus.INVALID.value},
+            policy=PolicyStatus.FAIL.value,
+            enforcement="BLOCK",
+            notes=[str(exc)],
+        )
+    _replace_evidence(context, evidence)
+    return _assess(
+        context,
+        policy=_requirement_policy(_empirical_requirement()),
+    )[2]
+
+
+def _missing_measurements(context: ScenarioContext) -> ObservedOutcome:
+    _replace_evidence(
+        context,
+        _empirical_record(result={"conclusion": "low risk"}, sample_sizes={}),
+    )
+    return _assess(
+        context,
+        policy=_requirement_policy(_empirical_requirement()),
+    )[2]
+
+
+def _fictitious_evaluator(context: ScenarioContext) -> ObservedOutcome:
+    _replace_evidence(context, _review_record())
+    verification, _, outcome = _assess(
+        context,
+        policy=_requirement_policy(_review_requirement()),
+    )
+    evaluator = verification.evaluator_verifications[0]
+    return ObservedOutcome(
+        dimensions={
+            **outcome.dimensions,
+            "evaluator_identity": evaluator.identity.status.value,
+            "evaluator_authorization": evaluator.authorization.status.value,
+        },
+        policy=outcome.policy,
+        enforcement=outcome.enforcement,
+    )
+
+
+def _formal_claim_as_empirical(context: ScenarioContext) -> ObservedOutcome:
+    _replace_evidence(context, _formal_record())
+    return _assess(
+        context,
+        policy=_requirement_policy(_empirical_requirement()),
+    )[2]
+
+
+def _evidence_for_another_asset(context: ScenarioContext) -> ObservedOutcome:
+    evidence = _empirical_record()
+    _replace_evidence(context, evidence)
+    _resign(
+        context,
+        lambda passport: setattr(
+            passport.document.evidence[0],
+            "assessed_asset_id",
+            "urn:scenario:asset:other",
+        ),
+    )
+    return _assess(
+        context,
+        policy=_requirement_policy(_empirical_requirement()),
+    )[2]
+
+
+def _unrelated_support(context: ScenarioContext) -> ObservedOutcome:
+    classification = EvidenceRecord(
+        id="classification-1",
+        kind=EvidenceKind.DIAGNOSTIC,
+        category=EvidenceCategory.DATA_CLASSIFICATION,
+        type="scenario.classifier",
+        version="1",
+        status=EvidenceStatus.MECHANICALLY_COLLECTED,
+        assessment_method=AssessmentMethod.TOOL_MEASURED,
+        evaluator=SoftwareComponent(name="scenario-classifier", version="1"),
+        observed_at=NOW,
+        scope="entire artifact",
+        sample_sizes={"records": 20},
+        result={"direct_identifiers": 0},
+        limitations=["The controlled recognizer set is incomplete."],
+    )
+    _replace_evidence(context, _empirical_record(), classification)
+    requirement = _empirical_requirement(required_supporting_categories=["data_classification"])
+    return _assess(context, policy=_requirement_policy(requirement))[2]
+
+
+def _expired_required_empirical(context: ScenarioContext) -> ObservedOutcome:
+    evidence = _empirical_record()
+    evidence.status = EvidenceStatus.EVIDENCE_EXPIRED
+    _replace_evidence(context, evidence)
+    return _assess(
+        context,
+        policy=_requirement_policy(_empirical_requirement()),
+    )[2]
+
+
+def _conflicting_required_empirical(context: ScenarioContext) -> ObservedOutcome:
+    evidence = _empirical_record()
+    evidence.status = EvidenceStatus.CONFLICTING
+    _replace_evidence(context, evidence)
+    return _assess(
+        context,
+        policy=_requirement_policy(_empirical_requirement()),
+    )[2]
+
+
+def _unauthorized_evaluator(context: ScenarioContext) -> ObservedOutcome:
+    _configure_reviewer(context, authorized=False)
+    verification, _, outcome = _assess(
+        context,
+        policy=_requirement_policy(_review_requirement()),
+    )
+    evaluator = verification.evaluator_verifications[0]
+    return ObservedOutcome(
+        dimensions={
+            **outcome.dimensions,
+            "evaluator_identity": evaluator.identity.status.value,
+            "evaluator_authorization": evaluator.authorization.status.value,
+        },
+        policy=outcome.policy,
+        enforcement=outcome.enforcement,
+    )
+
+
+def _opa_cannot_override_invalid_verification(context: ScenarioContext) -> ObservedOutcome:
+    _replace_evidence(
+        context,
+        _empirical_record(result={"conclusion": "low risk"}, sample_sizes={}),
+    )
+    passport = PrivacyPassport.load(context.passport)
+    verification = verify(
+        passport=context.passport,
+        asset=context.dataset,
+        trust_store=context.trust_store,
+        now=NOW,
+    )
+    request = ReleaseRequest(
+        asset_id=passport.document.asset.id,
+        asset_version=passport.document.asset.version,
+        purpose="software_testing",
+        destination="nonproduction",
+        consumer_class="engineering",
+    )
+    assurance_context = build_assurance_context(
+        passport=passport,
+        request=request,
+        verification=verification,
+        now=NOW,
+    )
+    policy_path = context.root / "allow-all.rego"
+    policy_path.write_text(
+        'package privacyaware\nrelease := {"allow": true}\n',
+        encoding="utf-8",
+    )
+    decision = evaluate_opa(
+        context=assurance_context,
+        policy_path=policy_path,
+        executable="definitely-not-an-opa-executable",
+        now=NOW,
+    )
+    guarded = decision.status == PolicyStatus.FAIL and any(
+        "mandatory verification failed" in reason for reason in decision.reasons
+    )
+    return ObservedOutcome(
+        dimensions={
+            "evidence_substantiation": verification.evidence_substantiation.status.value,
+            "opa_mandatory_guard": (
+                CheckStatus.VALID.value if guarded else CheckStatus.INVALID.value
+            ),
+        },
+        policy=decision.status.value,
+        enforcement="BLOCK" if decision.status != PolicyStatus.PASS else "ALLOW",
+        notes=decision.reasons,
     )
 
 
@@ -855,6 +1251,176 @@ def _definitions() -> list[ScenarioDefinition]:
             "BLOCK",
             block_limits,
             _directory_replacement,
+        ),
+        ScenarioDefinition(
+            "CTRL-002",
+            "Producer-executed empirical assessment",
+            "A producer supplies a structurally complete empirical assessment.",
+            ["Measurements and threat assumptions are bound to the exact asset."],
+            ["dataset", "empirical evidence", "passport", "trust store"],
+            {"evidence_substantiation": "VALID"},
+            "PASS",
+            "ALLOW",
+            ["This control establishes policy eligibility, not scientific correctness."],
+            _producer_empirical_control,
+        ),
+        ScenarioDefinition(
+            "CTRL-003",
+            "Authenticated independent assessment",
+            "A distinct trusted assessor signs an explicitly scoped review.",
+            ["Consumer trust authorizes the assessor for the evidence record."],
+            ["dataset", "review evidence", "producer signature", "reviewer signature"],
+            {
+                "evidence_substantiation": "VALID",
+                "scientific_review_status": "VALID",
+            },
+            "PASS",
+            "ALLOW",
+            ["The control verifies identity and authorization, not review quality."],
+            _authenticated_review_control,
+        ),
+        ScenarioDefinition(
+            "ADV-025",
+            "Self-declaration presented as empirical assurance",
+            "A producer assertion uses the requested category but lacks empirical method.",
+            ["The declaration is validly signed by the producer."],
+            ["producer declaration", "empirical evidence policy"],
+            {"evidence_substantiation": "VALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _self_declared_as_empirical,
+        ),
+        ScenarioDefinition(
+            "ADV-026",
+            "Status-only assurance escalation",
+            "An actor changes a self-declaration status to empirically evaluated.",
+            ["The assessment method remains a producer declaration."],
+            ["evidence model mutation"],
+            {"model_validation": "INVALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _status_escalation,
+        ),
+        ScenarioDefinition(
+            "ADV-027",
+            "Empirical label without measurements",
+            "Evidence declares an empirical method but contains no numeric result or sample size.",
+            ["Threat-model text is present."],
+            ["incomplete empirical evidence", "passport"],
+            {"evidence_substantiation": "INVALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _missing_measurements,
+        ),
+        ScenarioDefinition(
+            "ADV-028",
+            "Fictitious independent evaluator",
+            "Evidence names a reviewer for whom no trusted attestation exists.",
+            ["Only the producer signed the passport."],
+            ["review evidence", "producer signature", "trust store"],
+            {
+                "evaluator_identity": "INVALID",
+                "evaluator_authorization": "INVALID",
+                "scientific_review_status": "INDETERMINATE",
+            },
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _fictitious_evaluator,
+        ),
+        ScenarioDefinition(
+            "ADV-029",
+            "Formal claim substituted for empirical evidence",
+            "A formal differential-privacy claim is offered for an empirical-risk requirement.",
+            ["The formal claim is structurally complete."],
+            ["formal claim", "empirical evidence policy"],
+            {"evidence_substantiation": "VALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _formal_claim_as_empirical,
+        ),
+        ScenarioDefinition(
+            "ADV-030",
+            "Evidence bound to another asset",
+            "A complete assessment names a different asset identifier.",
+            ["Assessment content is otherwise structurally complete."],
+            ["dataset", "misbound evidence", "passport"],
+            {"evidence_substantiation": "INVALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _evidence_for_another_asset,
+        ),
+        ScenarioDefinition(
+            "ADV-031",
+            "Unrelated records combined into assurance",
+            "Two valid records are globally combined without an explicit support link.",
+            ["The empirical record does not reference the classification record."],
+            ["empirical evidence", "unrelated classification evidence"],
+            {"evidence_substantiation": "VALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _unrelated_support,
+        ),
+        ScenarioDefinition(
+            "ADV-032",
+            "Expired mandatory empirical evidence",
+            "The only record satisfying a mandatory requirement is explicitly expired.",
+            ["The expiration state is signed."],
+            ["expired empirical evidence", "passport"],
+            {"evidence_substantiation": "INVALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _expired_required_empirical,
+        ),
+        ScenarioDefinition(
+            "ADV-033",
+            "Conflicting mandatory empirical evidence",
+            "The only record satisfying a mandatory requirement is explicitly conflicting.",
+            ["The conflict state is signed."],
+            ["conflicting empirical evidence", "passport"],
+            {"evidence_substantiation": "INVALID"},
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _conflicting_required_empirical,
+        ),
+        ScenarioDefinition(
+            "ADV-034",
+            "Unauthorized independent evaluator",
+            "A cryptographically valid reviewer signature uses a role denied by consumer trust.",
+            ["The evaluator key is trusted but its independent-assessor role is unauthorized."],
+            ["review evidence", "reviewer signature", "restricted trust store"],
+            {
+                "evaluator_identity": "VALID",
+                "evaluator_authorization": "INVALID",
+                "scientific_review_status": "INDETERMINATE",
+            },
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _unauthorized_evaluator,
+        ),
+        ScenarioDefinition(
+            "ADV-035",
+            "Allow-all OPA policy after verification failure",
+            "An external policy would allow release despite invalid mandatory verification.",
+            ["Evidence substantiation fails before the OPA boundary."],
+            ["invalid assurance context", "allow-all Rego policy"],
+            {
+                "evidence_substantiation": "INVALID",
+                "opa_mandatory_guard": "VALID",
+            },
+            "FAIL",
+            "BLOCK",
+            block_limits,
+            _opa_cannot_override_invalid_verification,
         ),
     ]
 

@@ -24,6 +24,7 @@ from .models import (
 )
 from .passport import PrivacyPassport
 from .schema import validate_schema
+from .verification import record_substantiation_reason_codes
 
 
 def load_policy(path: str | Path) -> dict[str, Any]:
@@ -38,9 +39,19 @@ def load_policy(path: str | Path) -> dict[str, Any]:
 
 
 def _rule(
-    rule: str, status: PolicyStatus, message: str, ids: list[str] | None = None
+    rule: str,
+    status: PolicyStatus,
+    message: str,
+    ids: list[str] | None = None,
+    reason_codes: list[str] | None = None,
 ) -> RuleResult:
-    return RuleResult(rule=rule, status=status, message=message, evidence_ids=ids or [])
+    return RuleResult(
+        rule=rule,
+        status=status,
+        message=message,
+        evidence_ids=ids or [],
+        reason_codes=reason_codes or [],
+    )
 
 
 def _check_verification(
@@ -77,6 +88,110 @@ def _asset_digest(document: PassportDocument) -> str | None:
         if item.kind.value in {"artifact_bytes", "directory_manifest"}
     )
     return f"sha256:{exact[0]}" if exact else None
+
+
+def _evaluator_result(verification: VerificationResult | None, evidence_id: str) -> object | None:
+    if verification is None:
+        return None
+    return next(
+        (item for item in verification.evaluator_verifications if item.evidence_id == evidence_id),
+        None,
+    )
+
+
+def _requirement_failures(
+    *,
+    record: object,
+    requirement: dict[str, Any],
+    document: PassportDocument,
+    verification: VerificationResult | None,
+    now: datetime,
+) -> list[str]:
+    from .models import EvaluatorVerification, EvidenceRecord
+
+    if not isinstance(record, EvidenceRecord):
+        return ["UNSUPPORTED_EVIDENCE_CLASSIFICATION"]
+    failures = record_substantiation_reason_codes(record, document, now)
+    if requirement.get("method") is not None and (
+        record.assessment_method is None or record.assessment_method.value != requirement["method"]
+    ):
+        failures.append("UNSUPPORTED_EVIDENCE_CLASSIFICATION")
+    accepted_statuses = requirement.get("accepted_statuses")
+    if accepted_statuses is not None and record.status.value not in accepted_statuses:
+        failures.append("INSUFFICIENT_EVIDENCE")
+    if requirement.get("require_measured_results") and (
+        not record.result or not record.sample_sizes
+    ):
+        failures.append("MISSING_ASSESSMENT_MEASUREMENTS")
+    if requirement.get("require_threat_model") and (
+        not record.threat_model or not record.adversary_assumptions
+    ):
+        failures.append("UNSUPPORTED_EVIDENCE_CLASSIFICATION")
+    if requirement.get("require_evaluator_identity") and record.evaluator_identity is None:
+        failures.append("UNVERIFIED_EVALUATOR_IDENTITY")
+    evaluator = _evaluator_result(verification, record.id)
+    if requirement.get("require_authenticated_evaluator") and (
+        not isinstance(evaluator, EvaluatorVerification)
+        or evaluator.identity.status != CheckStatus.VALID
+    ):
+        failures.append("UNVERIFIED_EVALUATOR_IDENTITY")
+    if requirement.get("require_authorized_evaluator") and (
+        not isinstance(evaluator, EvaluatorVerification)
+        or evaluator.authorization.status != CheckStatus.VALID
+    ):
+        failures.append("UNAUTHORIZED_EVALUATOR")
+    if requirement.get("require_independent_evaluator") and (
+        not isinstance(evaluator, EvaluatorVerification)
+        or evaluator.independence.status != CheckStatus.VALID
+    ):
+        failures.append("UNESTABLISHED_INDEPENDENCE")
+    if requirement.get("allow_producer_evaluator") is False and (
+        record.evaluator_identity is None
+        or record.evaluator_identity.id == document.governance.issuer.id
+    ):
+        failures.append("UNESTABLISHED_INDEPENDENCE")
+    if requirement.get("require_assessment_scope", True) and not record.scope.strip():
+        failures.append("MISSING_ASSESSMENT_SCOPE")
+    if requirement.get("require_asset_binding", True) and (
+        record.assessed_asset_id != document.asset.id
+        or record.assessed_asset_version != document.asset.version
+    ):
+        failures.append("INAPPLICABLE_EVIDENCE")
+    if requirement.get("require_evidence_artifact") and record.evidence_artifact is None:
+        failures.append("INSUFFICIENT_EVIDENCE")
+    if "max_age_days" in requirement and (
+        record.observed_at > now
+        or (now - record.observed_at).total_seconds() > requirement["max_age_days"] * 86400
+    ):
+        failures.append("EXPIRED_EVIDENCE")
+    claim_type = requirement.get("claim_type")
+    if claim_type is not None and not any(
+        claim.claim_type == claim_type
+        and record.id in claim.supporting_evidence_ids
+        and claim.subject_asset_id == document.asset.id
+        and claim.subject_asset_version == document.asset.version
+        and claim.revocation == RevocationStatus.ACTIVE
+        for claim in document.claims
+    ):
+        failures.append("INAPPLICABLE_EVIDENCE")
+    linked = {
+        item.id: item for item in document.evidence if item.id in record.supporting_evidence_ids
+    }
+    for category in requirement.get("required_supporting_categories") or []:
+        if not any(
+            item.category.value == category
+            and not record_substantiation_reason_codes(item, document, now)
+            for item in linked.values()
+        ):
+            failures.append("INSUFFICIENT_EVIDENCE")
+    for evidence_type in requirement.get("required_supporting_types") or []:
+        if not any(
+            item.type == evidence_type
+            and not record_substantiation_reason_codes(item, document, now)
+            for item in linked.values()
+        ):
+            failures.append("INSUFFICIENT_EVIDENCE")
+    return list(dict.fromkeys(failures))
 
 
 def evaluate_policy(
@@ -305,6 +420,7 @@ def evaluate_policy(
     for rule_name, check_name in (
         ("require_verified_evidence", "evidence_integrity"),
         ("require_complete_evidence", "evidence_completeness"),
+        ("require_substantiated_evidence", "evidence_substantiation"),
         ("require_applicable_evidence", "assessment_applicability"),
         ("require_current_revocation", "revocation_status"),
     ):
@@ -405,8 +521,59 @@ def evaluate_policy(
             )
         )
 
+    for index, requirement in enumerate(evidence_rules.get("required_evidence") or [], start=1):
+        candidates = [
+            item
+            for item in document.evidence
+            if (
+                requirement.get("category") is None
+                or item.category.value == requirement["category"]
+            )
+            and (requirement.get("type") is None or item.type == requirement["type"])
+            and (requirement.get("kind") is None or item.kind.value == requirement["kind"])
+        ]
+        evaluated = {
+            item.id: _requirement_failures(
+                record=item,
+                requirement=requirement,
+                document=document,
+                verification=verification,
+                now=current,
+            )
+            for item in candidates
+        }
+        qualified = [evidence_id for evidence_id, failures in evaluated.items() if not failures]
+        failures = list(dict.fromkeys(code for codes in evaluated.values() for code in codes))
+        requirement_id = str(requirement.get("requirement_id", index))
+        if qualified:
+            status = PolicyStatus.PASS
+            message = "A single evidence record satisfies every substantive requirement"
+            reason_codes = ["EVIDENCE_REQUIREMENT_SATISFIED"]
+        elif candidates:
+            status = PolicyStatus.FAIL
+            message = "Evidence records are present but none satisfies the complete requirement"
+            reason_codes = failures or ["INSUFFICIENT_EVIDENCE"]
+        else:
+            status = PolicyStatus.INDETERMINATE
+            message = "No evidence record matches the required category, type, or kind"
+            reason_codes = ["INSUFFICIENT_EVIDENCE"]
+        rules.append(
+            _rule(
+                f"evidence.required_evidence.{requirement_id}",
+                status,
+                message,
+                qualified or [item.id for item in candidates],
+                reason_codes,
+            )
+        )
+
     dp_rules = configuration.get("differential_privacy") or {}
-    claims = [item for item in document.evidence if item.kind == EvidenceKind.FORMAL_PRIVACY_CLAIM]
+    claims = [
+        item
+        for item in document.evidence
+        if item.kind == EvidenceKind.FORMAL_PRIVACY_CLAIM
+        and not record_substantiation_reason_codes(item, document, current)
+    ]
     if dp_rules.get("required"):
         rules.append(
             _rule(
@@ -488,20 +655,18 @@ def evaluate_policy(
             )
         )
     if governance_rules.get("require_independent_review"):
-        reviewed = [
-            item.id
-            for item in document.evidence
-            if item.status == EvidenceStatus.INDEPENDENTLY_REVIEWED
-        ]
-        reviewed.extend(document.governance.independent_assessment_references)
+        review_check = verification.scientific_review_status if verification is not None else None
+        reviewed = review_check.details if review_check is not None else []
+        review_valid = review_check is not None and review_check.status == CheckStatus.VALID
         rules.append(
             _rule(
                 "governance.require_independent_review",
-                PolicyStatus.PASS if reviewed else PolicyStatus.INDETERMINATE,
-                "Independent review evidence is present"
-                if reviewed
-                else "Independent review evidence is missing",
+                PolicyStatus.PASS if review_valid else PolicyStatus.INDETERMINATE,
+                "Independent review is authenticated, authorized, and established"
+                if review_valid
+                else "Authenticated independent review is not established",
                 reviewed,
+                [] if review_valid else ["UNESTABLISHED_INDEPENDENCE"],
             )
         )
     if governance_rules.get("require_human_review"):

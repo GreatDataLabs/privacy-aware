@@ -15,6 +15,8 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
   - independent privacy-science, application-security/cryptographic, and enterprise-adopter reviews;
   - reviewer identity, scope, commit, methods, findings, and dispositions are public;
   - no unresolved critical/high finding and every limitation is reflected in claims/docs.
+- Current status: the requested third independent review artifact was not present. Maintainer tests
+  and self-review do not replace independent privacy-science, security, and adopter reviews.
 
 ### IR-02 - Professional identity and trademark clearance
 
@@ -25,6 +27,8 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
   - counsel-reviewed federal/common-law/international clearance for exact and similar marks;
   - approved distribution/import/domain names recorded and reserved;
   - collision decision and fallback rename plan approved by a named maintainer.
+- Current status: the exact PyPI distribution query returned no matching release on 2026-12-22,
+  but no professional trademark, similar-mark, domain, or package-name clearance is complete.
 
 ### IR-03 - Raise trust-critical branch coverage to 95%
 
@@ -36,6 +40,8 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
     enforcement, and Great-Generator publication paths;
   - rollback failure injection, malformed/oversized inputs, and cross-platform path cases included;
   - no test-only bypasses in production code and coverage artifact retained by CI.
+- Current status: the local branch-aware run is 85.20% overall; signing is 78%, bundles 82%,
+  verification 89%, policy 91%, and Great-Generator publication 75%. The 95% target remains open.
 
 ### IR-04 - Resolve or scope Anonymeter Python 3.13 incompatibility
 
@@ -46,6 +52,9 @@ are `priority:p0` through `priority:p3`; work-area labels are `area:security`, `
   - actual dependency install and native boundary pass on every advertised native-adapter Python;
   - otherwise package metadata and docs state the narrower supported range without ambiguity;
   - no silent CI skip; the import-only boundary remains tested separately.
+- Current status: portable export import remains tested on Python 3.13 and the native Anonymeter job
+  is isolated to Python 3.12. Its dependency constraint remains unsuitable as public release
+  assurance until the native dependency audit condition is resolved.
 
 ## Private-alpha hardening
 

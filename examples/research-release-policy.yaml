@@ -17,6 +17,7 @@ integrity:
   require_valid_signature: true
   require_verified_asset: true
   require_trusted_issuer: false
+  require_substantiated_evidence: true
 
 evidence:
   max_age_days: 365
@@ -27,6 +28,16 @@ evidence:
     - disclosure_risk_assessment
   required_types:
     - anonymeter.singling_out
+  required_evidence:
+    - requirement_id: empirical-singling-out
+      category: disclosure_risk_assessment
+      type: anonymeter.singling_out
+      method: empirical
+      accepted_statuses: [EMPIRICALLY_EVALUATED]
+      require_measured_results: true
+      require_threat_model: true
+      require_assessment_scope: true
+      require_asset_binding: true
 
 governance:
   reject_revoked_evidence: true

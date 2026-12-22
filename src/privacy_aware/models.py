@@ -101,6 +101,15 @@ class EvidenceVisibility(str, Enum):
     WITHHELD = "withheld"
 
 
+class AssessmentMethod(str, Enum):
+    PRODUCER_DECLARATION = "producer_declaration"
+    TOOL_MEASURED = "tool_measured"
+    EMPIRICAL = "empirical"
+    FORMAL = "formal"
+    DOCUMENT_REVIEW = "document_review"
+    INDEPENDENT_REVIEW = "independent_review"
+
+
 class EvidenceStatus(str, Enum):
     NOT_ASSESSED = "NOT_ASSESSED"
     SELF_DECLARED = "SELF_DECLARED"
@@ -264,8 +273,13 @@ class EvidenceRecord(StrictModel):
     type: str = Field(min_length=1, max_length=256)
     version: str = Field(min_length=1, max_length=128)
     status: EvidenceStatus
+    assessment_method: AssessmentMethod | None = None
     evaluator: SoftwareComponent
     evaluator_identity: Party | None = None
+    assessed_asset_id: str | None = Field(default=None, max_length=512)
+    assessed_asset_version: str | None = Field(default=None, max_length=128)
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    independence_assertion: str | None = Field(default=None, max_length=4096)
     observed_at: datetime
     expires_at: datetime | None = None
     scope: str = Field(min_length=1, max_length=4096)
@@ -296,12 +310,41 @@ class EvidenceRecord(StrictModel):
         if self.kind != EvidenceKind.FORMAL_PRIVACY_CLAIM and self.formal_claim is not None:
             raise ValueError("formal_claim is only valid for formal_privacy_claim evidence")
         if self.kind == EvidenceKind.EMPIRICAL_EVALUATION:
+            if self.assessment_method not in {None, AssessmentMethod.EMPIRICAL}:
+                raise ValueError("empirical evidence requires the empirical assessment method")
             if not self.threat_model:
                 raise ValueError("empirical evidence requires an explicit threat_model")
             if not self.adversary_assumptions:
                 raise ValueError("empirical evidence requires adversary_assumptions")
             if not self.result:
                 raise ValueError("empirical evidence requires a result")
+        if self.kind == EvidenceKind.FORMAL_PRIVACY_CLAIM and self.assessment_method not in {
+            None,
+            AssessmentMethod.FORMAL,
+        }:
+            raise ValueError("formal privacy evidence requires the formal assessment method")
+        expected_methods = {
+            EvidenceStatus.SELF_DECLARED: AssessmentMethod.PRODUCER_DECLARATION,
+            EvidenceStatus.MECHANICALLY_COLLECTED: AssessmentMethod.TOOL_MEASURED,
+            EvidenceStatus.EMPIRICALLY_EVALUATED: AssessmentMethod.EMPIRICAL,
+            EvidenceStatus.FORMAL_CLAIM_DOCUMENTED: AssessmentMethod.FORMAL,
+            EvidenceStatus.INDEPENDENTLY_REVIEWED: AssessmentMethod.INDEPENDENT_REVIEW,
+        }
+        expected_method = expected_methods.get(self.status)
+        if expected_method is not None and self.assessment_method not in {None, expected_method}:
+            raise ValueError(
+                f"status {self.status.value} is inconsistent with assessment method "
+                f"{self.assessment_method.value}"
+            )
+        if self.assessment_method == AssessmentMethod.INDEPENDENT_REVIEW:
+            if self.evaluator_identity is None:
+                raise ValueError("independent review requires an evaluator identity")
+            if not self.independence_assertion:
+                raise ValueError("independent review requires an independence assertion")
+        if self.id in self.supporting_evidence_ids:
+            raise ValueError("evidence cannot support itself")
+        if len(self.supporting_evidence_ids) != len(set(self.supporting_evidence_ids)):
+            raise ValueError("supporting evidence IDs must be unique")
         if self.visibility == EvidenceVisibility.WITHHELD and not self.withheld_fields:
             raise ValueError("withheld evidence must identify unavailable fields")
         return self
@@ -446,6 +489,14 @@ class CheckResult(StrictModel):
     reason_codes: list[str] = Field(default_factory=list)
 
 
+class EvaluatorVerification(StrictModel):
+    evidence_id: str = Field(min_length=1, max_length=512)
+    evaluator_id: str | None = Field(default=None, max_length=512)
+    identity: CheckResult
+    authorization: CheckResult
+    independence: CheckResult
+
+
 class VerificationResult(StrictModel):
     passport_id: str | None = None
     passport_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
@@ -453,6 +504,7 @@ class VerificationResult(StrictModel):
     asset_version: str | None = None
     context: ProcessingContext | None = None
     evidence_categories: list[EvidenceCategory] = Field(default_factory=list)
+    evaluator_verifications: list[EvaluatorVerification] = Field(default_factory=list)
     spec_validity: CheckResult
     asset_integrity: CheckResult = Field(
         validation_alias=AliasChoices("asset_integrity", "artifact_integrity")
@@ -468,6 +520,13 @@ class VerificationResult(StrictModel):
     )
     issuer_trust: CheckResult
     evidence_completeness: CheckResult
+    evidence_substantiation: CheckResult = Field(
+        default_factory=lambda: CheckResult(
+            status=CheckStatus.NOT_CHECKED,
+            summary="Evidence substantiation was not checked",
+            reason_codes=["EVIDENCE_SUBSTANTIATION_NOT_CHECKED"],
+        )
+    )
     evidence_freshness: CheckResult
     issuer_identity: CheckResult = Field(
         default_factory=lambda: CheckResult(
@@ -573,6 +632,7 @@ class RuleResult(StrictModel):
     status: PolicyStatus
     message: str
     evidence_ids: list[str] = Field(default_factory=list)
+    reason_codes: list[str] = Field(default_factory=list)
 
 
 class PolicyDecision(StrictModel):

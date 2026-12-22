@@ -21,9 +21,9 @@ and limitations in the JSON artifact.
 ## Latest executed result
 
 <!-- generated-results:start -->
-Last executed: 2026-12-17T04:23:08.633263+00:00
+Last executed: 2026-12-22T15:48:08.900507+00:00
 
-- Scenarios passed: 25/25
+- Scenarios passed: 38/38
 - Controlled threat detection rate: 100.0%
 - False acceptance rate: 0.0%
 - False rejection rate: 0.0%
@@ -56,4 +56,17 @@ Last executed: 2026-12-17T04:23:08.633263+00:00
 | ADV-022 | Directory file addition | PASS | FAIL | BLOCK |
 | ADV-023 | Directory file rename | PASS | FAIL | BLOCK |
 | ADV-024 | Directory file replacement | PASS | FAIL | BLOCK |
+| CTRL-002 | Producer-executed empirical assessment | PASS | PASS | ALLOW |
+| CTRL-003 | Authenticated independent assessment | PASS | PASS | ALLOW |
+| ADV-025 | Self-declaration presented as empirical assurance | PASS | FAIL | BLOCK |
+| ADV-026 | Status-only assurance escalation | PASS | FAIL | BLOCK |
+| ADV-027 | Empirical label without measurements | PASS | FAIL | BLOCK |
+| ADV-028 | Fictitious independent evaluator | PASS | FAIL | BLOCK |
+| ADV-029 | Formal claim substituted for empirical evidence | PASS | FAIL | BLOCK |
+| ADV-030 | Evidence bound to another asset | PASS | FAIL | BLOCK |
+| ADV-031 | Unrelated records combined into assurance | PASS | FAIL | BLOCK |
+| ADV-032 | Expired mandatory empirical evidence | PASS | FAIL | BLOCK |
+| ADV-033 | Conflicting mandatory empirical evidence | PASS | FAIL | BLOCK |
+| ADV-034 | Unauthorized independent evaluator | PASS | FAIL | BLOCK |
+| ADV-035 | Allow-all OPA policy after verification failure | PASS | FAIL | BLOCK |
 <!-- generated-results:end -->

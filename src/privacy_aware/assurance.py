@@ -42,6 +42,7 @@ _VERIFICATION_DIMENSIONS = (
     "issuer_authorization",
     "revocation_status",
     "evidence_completeness",
+    "evidence_substantiation",
     "evidence_freshness",
     "assessment_applicability",
     "claim_consistency",
@@ -198,6 +199,23 @@ def evaluate_opa(
         raise PolicyError(f"Rego policy is not a readable file: {policy}")
     policy_digest = f"sha256:{hashlib.sha256(policy.read_bytes()).hexdigest()}"
     evaluated_at = now or datetime.now(timezone.utc)
+    mandatory_failures = [
+        name
+        for name, result in context.verification_dimensions.items()
+        if result.status.value == "INVALID"
+    ]
+    if mandatory_failures:
+        return OpaDecision(
+            status=PolicyStatus.FAIL,
+            query=query,
+            context_digest=context.context_digest,
+            policy_digest=policy_digest,
+            reasons=[
+                "OPA was not invoked because mandatory verification failed: "
+                + ", ".join(sorted(mandatory_failures))
+            ],
+            evaluated_at=evaluated_at,
+        )
     try:
         completed = subprocess.run(  # noqa: S603 - explicit argv, no shell
             [

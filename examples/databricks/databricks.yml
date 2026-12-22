@@ -1,0 +1,46 @@
+bundle:
+  name: privacy-aware-release-gate
+
+variables:
+  cluster_id:
+    description: Existing Databricks cluster used by the controlled example.
+
+artifacts:
+  privacy_aware_wheel:
+    type: whl
+    path: ../..
+    build: python -m build --wheel
+
+resources:
+  jobs:
+    privacy_aware_release_gate:
+      name: privacy-aware-release-gate
+      parameters:
+        - name: passport
+          default: /Volumes/privacy_aware/demo/releases/passport.json
+        - name: asset
+          default: /Volumes/privacy_aware/demo/releases/artificial-customers.csv
+        - name: policy
+          default: /Volumes/privacy_aware/demo/releases/policy.yaml
+        - name: trust_store
+          default: /Volumes/privacy_aware/demo/releases/trust-store.json
+      tasks:
+        - task_key: verify_evaluate_enforce
+          existing_cluster_id: ${var.cluster_id}
+          spark_python_task:
+            python_file: ./release_gate.py
+            parameters:
+              - --passport={{job.parameters.passport}}
+              - --asset={{job.parameters.asset}}
+              - --policy={{job.parameters.policy}}
+              - --trust-store={{job.parameters.trust_store}}
+              - --purpose=software_testing
+              - --destination=nonproduction
+              - --consumer-class=engineering
+          libraries:
+            - whl: ../../dist/*.whl
+
+targets:
+  dev:
+    default: true
+    mode: development

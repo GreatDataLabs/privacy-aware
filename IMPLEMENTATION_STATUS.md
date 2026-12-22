@@ -1,13 +1,27 @@
 # Implementation status
 
-Updated: 2026-12-17. Package version: `0.1.0a1`. Initial-release stabilization starting commit:
-`874c14e`; this unpushed candidate is based on `c56da00`; current release decision:
+Updated: 2026-12-22. Package version: `0.1.0a1`. This unpushed evidence-assurance candidate is
+based on `350737d`; current release decision:
 **READY_FOR_PRIVATE_ALPHA**, not public release.
 
 PrivacyAware is an alpha reference implementation, not a certification platform. The Open Privacy
 Evidence Specification 0.1 is a proposed draft, not a recognized standard.
 
 ## P0 adoption foundation - implemented and locally executed
+
+- Added multidimensional substantive evidence requirements across category/type, method, accepted
+  status, measurements, threat model, scope, exact asset binding, freshness, explicit support links,
+  evaluator authentication, authorization, and independence. Category/type presence checks remain
+  available and are explicitly weaker.
+- Added semantic evidence substantiation as an independent verification dimension. Status changes
+  cannot make a producer declaration qualify as empirical evidence, and unrelated records cannot be
+  combined unless the qualifying record explicitly links them.
+- Bound evaluator identity to trusted evidence-scoped attestations. Independent review requires an
+  authorized reviewer role and a reviewer distinct from the producer; the implementation does not
+  claim to reproduce scientific results or formal proofs.
+- Defined contextual PASS semantics and stable reason codes for insufficient, unsupported, missing,
+  inapplicable, expired, conflicting, unauthorized, and unestablished evidence conditions.
+- Prevented an external OPA result from overriding any invalid mandatory verification dimension.
 
 - Reproduced the reviewed baseline on Python 3.13.13: 101 tests passed, 85.79% branch-aware
   coverage, clean Ruff/format/strict Mypy, strict docs build, distributions, and dependency audit.
@@ -23,7 +37,7 @@ Evidence Specification 0.1 is a proposed draft, not a recognized standard.
   installed Great-Generator package boundary.
 - Supports both Great-Generator 0.1.8 export surfaces observed in practice: PyPI's `export_data` and
   the inspected repository's additive `export_dataset` API.
-- Executed 24 controlled adversarial scenarios plus one valid control. All 25 matched documented
+- Executed 35 controlled adversarial scenarios plus three valid controls. All 38 matched documented
   expectations in the checked result artifact; those fixture results are not a general guarantee.
 - Added a working GitHub Actions production-to-nonproduction privacy gate with separate failure-mode,
   decision, and protected-release jobs plus an immediate pre-release TOCTOU recheck.
@@ -92,11 +106,14 @@ or production-ready.
 - The controlled adversarial suite covers only its enumerated local fixtures.
 - Decision binding digests are unsigned audit/comparison checksums; untrusted stored decisions need
   protected storage or the demonstrated current-input recheck.
+- The requested `privacy-aware-REVIEW-3.md` artifact was not present in the repository or supplied
+  attachments, so its provenance and findings could not be independently reconciled.
 - PrivacyAware name, PyPI, domains, and trademarks require formal clearance.
 - Independent external privacy-science, cryptographic, enterprise, and adoption reviews remain to be
   obtained; the six review passes in the implementation report are maintainer self-reviews.
-- Overall branch-aware coverage is 85.44%, below the requested 95% trust-critical public
-  release gate.
+- Current overall branch-aware coverage is 85.20%. Trust-critical module coverage remains below the
+  requested 95% public-release target: signing 78%, bundles 82%, verification 89%, policy 91%, and
+  Great-Generator publication 75% in the local Python 3.13 run.
 - Anonymeter 1.1.0 forces audit-vulnerable PyArrow 21; native Anonymeter execution is not release
   evidence. Native Presidio 2.2.366 is the audited actual-tool boundary.
 - The named external follow-up review and supplied integration patch were not present as separate
@@ -107,5 +124,6 @@ or production-ready.
 See the factual [P0 implementation report](docs/reports/phase-2-p0.md),
 [initial-release stabilization report](docs/reports/initial-release-stabilization.md),
 [current release-readiness report](docs/reports/release-readiness-2026-12-17.md),
+[evidence-assurance public-alpha review](docs/reports/evidence-assurance-public-alpha-readiness-2026-12-22.md),
 [adversarial results](benchmarks/assurance_scenarios/results/latest.json), and
 [prioritized backlog](ISSUES.md).

@@ -34,8 +34,21 @@
         "UNSUPPORTED", "UNKNOWN_APPLICABILITY"
       ]
     },
+    "assessment_method": {
+      "type": ["string", "null"],
+      "enum": [
+        "producer_declaration", "tool_measured", "empirical", "formal",
+        "document_review", "independent_review", null
+      ]
+    },
     "evaluator": {"$ref": "#/$defs/software"},
     "evaluator_identity": {"type": ["object", "null"]},
+    "assessed_asset_id": {"type": ["string", "null"]},
+    "assessed_asset_version": {"type": ["string", "null"]},
+    "supporting_evidence_ids": {
+      "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}
+    },
+    "independence_assertion": {"type": ["string", "null"]},
     "observed_at": {"type": "string", "format": "date-time"},
     "expires_at": {"type": ["string", "null"], "format": "date-time"},
     "scope": {"type": "string", "minLength": 1},

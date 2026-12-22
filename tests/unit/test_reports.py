@@ -11,7 +11,9 @@ from privacy_aware.verification import verify
 def test_markdown_report_states_boundaries(passport: PrivacyPassport) -> None:
     report = render_markdown(passport.document)
     assert "not a certification" in report
+    assert "PASS means verified, applicable evidence" in report
     assert "Artifact integrity does not establish anonymity" in report
+    assert "\N{EM DASH}" not in report
 
 
 def test_html_report_escapes_untrusted_text(passport: PrivacyPassport) -> None:
@@ -19,6 +21,8 @@ def test_html_report_escapes_untrusted_text(passport: PrivacyPassport) -> None:
     report = render_html(passport.document)
     assert "<script>" not in report
     assert "&lt;script&gt;" in report
+    assert "PASS means verified, applicable evidence" in report
+    assert "\N{EM DASH}" not in report
 
 
 def test_export_report(passport: PrivacyPassport, tmp_path: Path) -> None:
@@ -46,5 +50,6 @@ def test_reports_include_verification_and_policy(passport: PrivacyPassport) -> N
         decision=decision,
     )
     assert "## Verification" in markdown
+    assert "Evidence substantiation" in markdown
     assert "Policy decision" in markdown
     assert "Policy decision: INDETERMINATE" in html

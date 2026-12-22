@@ -14,7 +14,9 @@ TestPyPI uploads require a separately authorized maintainer action.
 
 ## Executable gates
 
-- [ ] Python 3.10–3.13 CI, Ruff, format, strict Mypy, branch coverage, and strict docs are green.
+- [ ] Python 3.10-3.13 CI, Ruff, format, strict Mypy, overall branch coverage, and strict docs are
+      green; trust-critical signing, verification, policy, bundle, enforcement, and publication
+      paths meet the documented 95% branch target or have owner-approved, time-bounded exceptions.
 - [ ] Published Great-Generator 0.1.8 public API behavior and directory/overwrite failure modes pass.
 - [ ] Python 3.13 native Presidio boundary passes with no unexpected skips and a clean dependency audit.
 - [ ] Anonymeter native execution remains excluded from release evidence until its PyArrow dependency
@@ -51,7 +53,7 @@ TestPyPI uploads require a separately authorized maintainer action.
 
 ## Decision
 
-- `READY_FOR_INITIAL_PUBLIC_RELEASE` requires every mandatory checkbox and no unresolved release
+- `READY_FOR_PUBLIC_ALPHA` requires every mandatory checkbox and no unresolved release
   blocker.
 - `READY_FOR_PRIVATE_ALPHA` permits explicitly scoped invited evaluation with documented blockers,
   no public package publication, and no production assurances.

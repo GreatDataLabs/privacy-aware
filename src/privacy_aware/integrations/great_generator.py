@@ -476,6 +476,7 @@ def _finalize(
             type="great-generator.generation-manifest",
             version=str(manifest["manifest_version"]),
             status=EvidenceStatus.SELF_DECLARED,
+            assessment_method="producer_declaration",
             evaluator=SoftwareComponent(
                 name="great-generator",
                 version=generator_version,

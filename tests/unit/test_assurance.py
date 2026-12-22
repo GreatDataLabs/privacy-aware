@@ -11,7 +11,7 @@ import pytest
 from privacy_aware import PrivacyPassport
 from privacy_aware.assurance import build_assurance_context, evaluate_opa
 from privacy_aware.errors import ValidationError
-from privacy_aware.models import PolicyStatus, ReleaseRequest
+from privacy_aware.models import CheckResult, CheckStatus, PolicyStatus, ReleaseRequest
 from privacy_aware.verification import verify
 
 NOW = datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc)
@@ -129,6 +129,32 @@ def test_opa_unavailable_is_error(passport: PrivacyPassport, tmp_path: Path) -> 
     )
     assert decision.status == PolicyStatus.ERROR
     assert "unavailable" in decision.reasons[0]
+
+
+def test_opa_cannot_override_invalid_mandatory_verification(
+    passport: PrivacyPassport,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    policy = tmp_path / "allow-all.rego"
+    policy.write_text('package privacyaware\nrelease := {"allow": true}\n', encoding="utf-8")
+    context = _context(passport)
+    dimensions = dict(context.verification_dimensions)
+    dimensions["evidence_substantiation"] = CheckResult(
+        status=CheckStatus.INVALID,
+        summary="Controlled invalid evidence",
+        reason_codes=["MISSING_ASSESSMENT_MEASUREMENTS"],
+    )
+    context = context.model_copy(update={"verification_dimensions": dimensions})
+
+    def should_not_run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        raise AssertionError("OPA must not run after mandatory verification fails")
+
+    monkeypatch.setattr(subprocess, "run", should_not_run)
+    decision = evaluate_opa(context=context, policy_path=policy, now=NOW)
+
+    assert decision.status == PolicyStatus.FAIL
+    assert "evidence_substantiation" in decision.reasons[0]
 
 
 def test_opa_process_failure_and_unsupported_value_are_errors(

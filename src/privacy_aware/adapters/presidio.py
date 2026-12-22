@@ -132,6 +132,7 @@ class PresidioAdapter:
             "type": "presidio.entity-detection-summary",
             "version": "1",
             "status": EvidenceStatus.MECHANICALLY_COLLECTED,
+            "assessment_method": "tool_measured",
             "evaluator": SoftwareComponent(
                 name="microsoft-presidio",
                 version=version,

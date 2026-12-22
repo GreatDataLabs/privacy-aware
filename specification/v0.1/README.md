@@ -51,11 +51,21 @@ States are `NOT_ASSESSED`, `SELF_DECLARED`, `MECHANICALLY_COLLECTED`,
 `EVIDENCE_EXPIRED`, `EVIDENCE_REVOKED`, `CONFLICTING`, `UNSUPPORTED`, and
 `UNKNOWN_APPLICABILITY`. Consumers MUST NOT impose a universal maturity score.
 
-Every record declares evaluator/version, time, scope, state, category, result, and limitations.
-Empirical evidence requires a threat model, adversary assumptions, and non-empty result. A failed
-attack MUST NOT be interpreted as proof of anonymity. Formal DP evidence records the definition,
+Every record declares evaluator/version, time, scope, state, category, result, and limitations. A
+record may additionally declare its assessment method, exact assessed asset ID/version, explicit
+supporting evidence IDs, evaluator identity, and an independence assertion. These fields are
+optional for document compatibility, but a consumer policy MAY require them.
+
+Substantive empirical evidence requires an empirical assessment method, numeric measurements,
+positive sample size, threat model, adversary assumptions, assessment scope, and exact asset
+binding. A failed attack MUST NOT be interpreted as proof of anonymity. Formal DP evidence records the definition,
 privacy unit, neighboring relation, contribution bounds, mechanism, accountant, composition, scope,
 issuer, review status, and limitations. Numeric epsilon/delta alone are insufficient.
+
+An independent-review status or evaluator identity string does not establish independence. When a
+consumer requires authenticated independent review, an authorized attestation MUST bind the named
+evaluator to the evidence and exact asset scope, and the evaluator MUST be distinct from the
+producer under the consumer's trust configuration.
 
 Visibility is public, restricted, or withheld. Withheld evidence MUST identify unavailable fields.
 Missing or withheld evidence MUST NOT be interpreted as absence of risk.
@@ -74,14 +84,23 @@ passport digest excluding attestations, issuer, times, purpose, issuer role, cla
 The envelope payload type is `application/vnd.in-toto+json` and the current algorithm is Ed25519.
 
 Signature validity, passport/asset binding, issuer identity, trust, authorization, freshness,
-revocation, evidence completeness, applicability, claim consistency, review, and policy acceptance
-MUST remain independently reportable.
+revocation, evidence completeness, evidence substantiation, applicability, claim consistency,
+review, and policy acceptance MUST remain independently reportable.
 
 ## Policy and decisions
 
 Policies are deterministic JSON/YAML conforming to the policy schema. A decision is `PASS`, `FAIL`,
 `INDETERMINATE`, or `ERROR` and contains rule results, the release request, and its canonical SHA-256
 digest. Mandatory unknown or missing evidence MUST NOT silently become `PASS`.
+
+Substantive evidence requirements MUST be satisfied by one qualifying record or by evidence records
+that it explicitly links. Consumers MUST NOT combine unrelated records or interpret the status
+vocabulary as a universal ordinal assurance hierarchy.
+
+`PASS` means that verified, applicable evidence satisfies the defined consumer policy for the
+specified asset and release context. It does not establish universal privacy, anonymity, safety, or
+regulatory compliance. Enforcement MUST block every outcome other than an applicable, valid
+`PASS`.
 
 ## Bundle
 

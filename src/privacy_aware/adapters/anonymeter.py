@@ -102,6 +102,7 @@ class AnonymeterAdapter:
             "type": f"anonymeter.{evaluation_type}",
             "version": str(raw.get("metric_version", "1")),
             "status": status,
+            "assessment_method": "empirical",
             "evaluator": SoftwareComponent(
                 name="anonymeter",
                 version=version,
