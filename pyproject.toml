@@ -46,11 +46,11 @@ dependencies = [
 parquet = ["pyarrow>=15"]
 anonymeter = ["anonymeter>=1.0,<2"]
 presidio = ["presidio-analyzer>=2.2.366,<3"]
-great-generator = ["great-generator==0.1.8"]
+great-generator = ["great-generator==0.2.0"]
 dev = [
   "build>=1.2",
   "hypothesis>=6.100",
-  "great-generator==0.1.8",
+  "great-generator==0.2.0",
   "mypy>=1.12",
   "pyarrow>=15",
   "pytest>=8.3",
